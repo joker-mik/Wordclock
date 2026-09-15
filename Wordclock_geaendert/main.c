@@ -12,6 +12,7 @@
 #include "std_c.h"
 #include "uart.h"
 #include "wordclock_logic.h"
+#include "clock_core.h"
 
 //=== Portpins ===
 #define DATA_SET        PORTB |=  (1<<4)
@@ -23,8 +24,6 @@
 #define BUTTON          (!(PIND & (1<<2)))
 
 //=== Pixels ===
-// The word macros intentionally address the render buffer. The timer ISR only
-// reads led[], which is updated atomically after a complete frame was built.
 #define CLEAR_ALL            render[0]=0; render[1]=0; render[2]=0; render[3]=0; render[4]=0; render[5]=0; render[6]=0; render[7]=0; render[8]=0; render[9]=0; render[10]=0; render[11]=0
 #define WORD_ES_IST           render[0]|=1; render[1]|=1; render[3]|=1; render[4]|=1; render[5]|=1
 #define WORD_FUENF            render[7]|=1; render[8]|=1; render[9]|=1; render[10]|=1
@@ -68,11 +67,12 @@ static uint16 render[12];
 static uint8 col_cnt;
 static uint16 col;
 static uint8 button_mem;
-static volatile uint8 hour, minute, second;
 static uint8 time_setup;
 static uint8 time_setup_cnt0;
 static uint8 time_setup_cnt1;
-static volatile uint8 sec_flag, key_flag;
+static volatile uint8 pending_seconds;
+static volatile uint8 key_flag;
+static clock_state_t clock_state;
 
 static void publish_render(void)
 {
@@ -126,53 +126,56 @@ static void draw_phrase(const wordclock_view_t *view)
 static void draw_time(void)
 {
     uint8 i;
-    uint8 local_hour;
-    uint8 local_minute;
-    uint8 local_second;
-    uint8 sreg;
     wordclock_view_t view;
-
-    sreg = SREG;
-    cli();
-    local_hour = hour;
-    local_minute = minute;
-    local_second = second;
-    SREG = sreg;
 
     CLEAR_ALL;
 
     if (time_setup == 2)
     {
-        i = (uint8)((local_hour / 10U) * 4U);
+        i = (uint8)((clock_state.hour / 10U) * 4U);
         render[0] = font[i]; render[1] = font[i+1];
         render[2] = font[i+2]; render[3] = font[i+3];
-        i = (uint8)((local_hour % 10U) * 4U);
+        i = (uint8)((clock_state.hour % 10U) * 4U);
         render[5] = font[i]; render[6] = font[i+1];
         render[7] = font[i+2]; render[8] = font[i+3];
-        if (local_second & 1U) render[10] = 0x44;
+        if (clock_state.second & 1U) render[10] = 0x44;
         else render[11] = 0x44;
     }
     else if (time_setup == 1)
     {
-        if (local_second & 1U) render[0] = 0x44;
+        if (clock_state.second & 1U) render[0] = 0x44;
         else render[1] = 0x44;
-        i = (uint8)((local_minute / 10U) * 4U);
+        i = (uint8)((clock_state.minute / 10U) * 4U);
         render[3] = font[i]; render[4] = font[i+1];
         render[5] = font[i+2]; render[6] = font[i+3];
-        i = (uint8)((local_minute % 10U) * 4U);
+        i = (uint8)((clock_state.minute % 10U) * 4U);
         render[8] = font[i]; render[9] = font[i+1];
         render[10] = font[i+2]; render[11] = font[i+3];
     }
     else
     {
         WORD_ES_IST;
-        wordclock_build_view(local_hour, local_minute, &view);
+        wordclock_build_view(clock_state.hour, clock_state.minute, &view);
         draw_phrase(&view);
         draw_hour_word(&view);
         /* view.minute_leds will drive the four external LEDs after pin mapping. */
     }
 
     publish_render();
+}
+
+static void init_clock(void)
+{
+    clock_state.year = 2026U;
+    clock_state.month = 1U;
+    clock_state.day = 1U;
+    clock_state.hour = 0U;
+    clock_state.minute = 0U;
+    clock_state.second = 0U;
+    clock_state.dst_enabled = 0U;
+    clock_state.dst_active = 0U;
+    clock_state.correction_ppm = 0;
+    clock_state.correction_accumulator = 0L;
 }
 
 int main(void)
@@ -196,9 +199,7 @@ int main(void)
     uart_init();
     uart_puts_p("\r\nWordClock V2 development build\r\n");
 
-    hour = 0;
-    minute = 0;
-    second = 0;
+    init_clock();
     time_setup = 0;
     draw_time();
 
@@ -206,9 +207,15 @@ int main(void)
 
     while (1)
     {
-        if (sec_flag)
+        if (pending_seconds)
         {
-            sec_flag = false;
+            uint8 sreg = SREG;
+            cli();
+            pending_seconds--;
+            SREG = sreg;
+
+            clock_tick_1hz(&clock_state);
+
             if (BUTTON)
             {
                 time_setup_cnt1++;
@@ -234,11 +241,13 @@ int main(void)
                 button_mem = false;
                 if (time_setup == 1)
                 {
-                    minute = (minute < 59U) ? (uint8)(minute + 1U) : 0U;
+                    clock_state.minute = (clock_state.minute < 59U) ?
+                        (uint8)(clock_state.minute + 1U) : 0U;
                 }
                 if (time_setup == 2)
                 {
-                    hour = (hour < 23U) ? (uint8)(hour + 1U) : 0U;
+                    clock_state.hour = (clock_state.hour < 23U) ?
+                        (uint8)(clock_state.hour + 1U) : 0U;
                 }
             }
 
@@ -258,19 +267,8 @@ int main(void)
 
 ISR(TIMER2_OVF_vect)
 {
-    second++;
-    if (second > 59U)
-    {
-        second = 0;
-        minute++;
-        if (minute > 59U)
-        {
-            minute = 0;
-            hour++;
-            if (hour > 23U) hour = 0;
-        }
-    }
-    sec_flag = true;
+    if (pending_seconds < 255U)
+        pending_seconds++;
 }
 
 ISR(TIMER1_COMPA_vect)
