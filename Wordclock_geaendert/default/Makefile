@@ -19,7 +19,7 @@ HEX_FLASH_FLAGS = -R .eeprom
 HEX_EEPROM_FLAGS = -j .eeprom --set-section-flags=.eeprom=alloc,load
 HEX_EEPROM_FLAGS += --change-section-lma .eeprom=0 --no-change-warnings
 
-OBJECTS = main.o uart.o wordclock_logic.o
+OBJECTS = main.o uart.o wordclock_logic.o clock_core.o
 
 .PHONY: all clean size
 
@@ -33,6 +33,9 @@ uart.o: ../uart.c
 
 wordclock_logic.o: ../wordclock_logic.c ../wordclock_logic.h
 	$(CC) $(CFLAGS) -c ../wordclock_logic.c -o $@
+
+clock_core.o: ../clock_core.c ../clock_core.h
+	$(CC) $(CFLAGS) -c ../clock_core.c -o $@
 
 $(TARGET): $(OBJECTS)
 	$(CC) $(LDFLAGS) $(OBJECTS) -o $@
