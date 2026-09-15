@@ -5,10 +5,10 @@
 PROJECT = main
 MCU = atmega8
 TARGET = main.elf
-CC ?= avr-gcc
-OBJCOPY ?= avr-objcopy
-OBJDUMP ?= avr-objdump
-SIZE ?= avr-size
+CC = avr-gcc
+OBJCOPY = avr-objcopy
+OBJDUMP = avr-objdump
+SIZE = avr-size
 
 COMMON = -mmcu=$(MCU)
 CFLAGS = $(COMMON) -Wall -Wextra -Werror=implicit-function-declaration -Os -fsigned-char
@@ -19,7 +19,7 @@ HEX_FLASH_FLAGS = -R .eeprom
 HEX_EEPROM_FLAGS = -j .eeprom --set-section-flags=.eeprom=alloc,load
 HEX_EEPROM_FLAGS += --change-section-lma .eeprom=0 --no-change-warnings
 
-OBJECTS = main.o uart.o
+OBJECTS = main.o uart.o wordclock_logic.o
 
 .PHONY: all clean size
 
@@ -30,6 +30,9 @@ main.o: ../main.c
 
 uart.o: ../uart.c
 	$(CC) $(CFLAGS) -c $< -o $@
+
+wordclock_logic.o: ../wordclock_logic.c ../wordclock_logic.h
+	$(CC) $(CFLAGS) -c ../wordclock_logic.c -o $@
 
 $(TARGET): $(OBJECTS)
 	$(CC) $(LDFLAGS) $(OBJECTS) -o $@
