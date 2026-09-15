@@ -8,11 +8,19 @@ on:
   pull_request:
 
 jobs:
-  build:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Run host tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_wordclock_logic.c \
+            Wordclock_geaendert/wordclock_logic.c \
+            -o /tmp/test_wordclock_logic
+          /tmp/test_wordclock_logic
 
       - name: Install AVR toolchain
         run: |
