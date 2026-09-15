@@ -1,0 +1,142 @@
+#include "menu.h"
+
+#define CAL_MIN_PPM (-999)
+#define CAL_MAX_PPM (999)
+
+static uint8_t wrap_inc_u8(uint8_t value, uint8_t min_value, uint8_t max_value)
+{
+    return (value >= max_value) ? min_value : (uint8_t)(value + 1U);
+}
+
+static uint8_t wrap_dec_u8(uint8_t value, uint8_t min_value, uint8_t max_value)
+{
+    return (value <= min_value) ? max_value : (uint8_t)(value - 1U);
+}
+
+static void adjust_value(menu_item_t item, clock_state_t *clock, int8_t direction)
+{
+    uint8_t max_day;
+
+    switch (item)
+    {
+        case MENU_ITEM_HOUR:
+            clock->hour = (direction > 0) ?
+                wrap_inc_u8(clock->hour, 0U, 23U) :
+                wrap_dec_u8(clock->hour, 0U, 23U);
+            break;
+
+        case MENU_ITEM_MINUTE:
+            clock->minute = (direction > 0) ?
+                wrap_inc_u8(clock->minute, 0U, 59U) :
+                wrap_dec_u8(clock->minute, 0U, 59U);
+            break;
+
+        case MENU_ITEM_SECOND:
+            clock->second = 0U;
+            clock->correction_accumulator = 0L;
+            break;
+
+        case MENU_ITEM_DAY:
+            max_day = clock_days_in_month(clock->year, clock->month);
+            clock->day = (direction > 0) ?
+                wrap_inc_u8(clock->day, 1U, max_day) :
+                wrap_dec_u8(clock->day, 1U, max_day);
+            break;
+
+        case MENU_ITEM_MONTH:
+            clock->month = (direction > 0) ?
+                wrap_inc_u8(clock->month, 1U, 12U) :
+                wrap_dec_u8(clock->month, 1U, 12U);
+            clock_normalize_date(clock);
+            break;
+
+        case MENU_ITEM_YEAR:
+            if (direction > 0)
+                clock->year = (clock->year >= 2099U) ? 2000U : (uint16_t)(clock->year + 1U);
+            else
+                clock->year = (clock->year <= 2000U) ? 2099U : (uint16_t)(clock->year - 1U);
+            clock_normalize_date(clock);
+            break;
+
+        case MENU_ITEM_DST:
+            clock->dst_enabled = (uint8_t)!clock->dst_enabled;
+            if (!clock->dst_enabled)
+                clock->dst_active = 0U;
+            break;
+
+        case MENU_ITEM_CAL:
+            if (direction > 0 && clock->correction_ppm < CAL_MAX_PPM)
+                clock->correction_ppm++;
+            else if (direction < 0 && clock->correction_ppm > CAL_MIN_PPM)
+                clock->correction_ppm--;
+            clock->correction_accumulator = 0L;
+            break;
+
+        default:
+            break;
+    }
+}
+
+void menu_init(menu_state_t *menu)
+{
+    menu->active = 0U;
+    menu->item = MENU_ITEM_HOUR;
+}
+
+void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t event)
+{
+    if (!menu->active)
+    {
+        if (event == MENU_EVENT_LONG_OK)
+        {
+            menu->active = 1U;
+            menu->item = MENU_ITEM_HOUR;
+        }
+        return;
+    }
+
+    if (event == MENU_EVENT_LONG_OK)
+    {
+        menu->active = 0U;
+        return;
+    }
+
+    if (event == MENU_EVENT_OK)
+    {
+        menu->item = (menu_item_t)(((uint8_t)menu->item + 1U) % (uint8_t)MENU_ITEM_COUNT);
+        return;
+    }
+
+    if (event == MENU_EVENT_PLUS)
+        adjust_value(menu->item, clock, 1);
+    else if (event == MENU_EVENT_MINUS)
+        adjust_value(menu->item, clock, -1);
+}
+
+const char *menu_item_label(menu_item_t item)
+{
+    static const char * const labels[MENU_ITEM_COUNT] =
+    {
+        "H", "MIN", "SEC", "DAY", "MON", "YR", "DST", "CAL"
+    };
+
+    if ((uint8_t)item >= (uint8_t)MENU_ITEM_COUNT)
+        return "?";
+    return labels[item];
+}
+
+int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock)
+{
+    switch (menu->item)
+    {
+        case MENU_ITEM_HOUR:   return (int16_t)clock->hour;
+        case MENU_ITEM_MINUTE: return (int16_t)clock->minute;
+        case MENU_ITEM_SECOND: return (int16_t)clock->second;
+        case MENU_ITEM_DAY:    return (int16_t)clock->day;
+        case MENU_ITEM_MONTH:  return (int16_t)clock->month;
+        case MENU_ITEM_YEAR:   return (int16_t)(clock->year % 100U);
+        case MENU_ITEM_DST:    return (int16_t)clock->dst_enabled;
+        case MENU_ITEM_CAL:    return clock->correction_ppm;
+        default:               return 0;
+    }
+}
