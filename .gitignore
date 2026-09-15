@@ -1,0 +1,25 @@
+# AVR build artifacts
+*.o
+*.elf
+*.hex
+*.eep
+*.lss
+*.map
+*.d
+
+# Generated dependency/build directories
+**/dep/
+**/build/
+
+# AVR Studio / editor metadata
+*.aps
+*.aws
+*.bak
+*.tmp
+*~
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
