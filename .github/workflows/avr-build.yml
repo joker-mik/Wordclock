@@ -14,13 +14,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Run host tests
+      - name: Run wordclock logic tests
         run: |
           cc -std=c99 -Wall -Wextra -Werror \
             tests/test_wordclock_logic.c \
             Wordclock_geaendert/wordclock_logic.c \
             -o /tmp/test_wordclock_logic
           /tmp/test_wordclock_logic
+
+      - name: Run clock core tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_clock_core.c \
+            Wordclock_geaendert/clock_core.c \
+            -o /tmp/test_clock_core
+          /tmp/test_clock_core
 
       - name: Install AVR toolchain
         run: |
