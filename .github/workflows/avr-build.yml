@@ -30,6 +30,15 @@ jobs:
             -o /tmp/test_clock_core
           /tmp/test_clock_core
 
+      - name: Run menu tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_menu.c \
+            Wordclock_geaendert/menu.c \
+            Wordclock_geaendert/clock_core.c \
+            -o /tmp/test_menu
+          /tmp/test_menu
+
       - name: Install AVR toolchain
         run: |
           sudo apt-get update
