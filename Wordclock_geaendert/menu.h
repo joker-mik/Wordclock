@@ -1,0 +1,40 @@
+#ifndef WORDCLOCK_MENU_H
+#define WORDCLOCK_MENU_H
+
+#include <stdint.h>
+#include "clock_core.h"
+
+typedef enum
+{
+    MENU_ITEM_HOUR = 0,
+    MENU_ITEM_MINUTE,
+    MENU_ITEM_SECOND,
+    MENU_ITEM_DAY,
+    MENU_ITEM_MONTH,
+    MENU_ITEM_YEAR,
+    MENU_ITEM_DST,
+    MENU_ITEM_CAL,
+    MENU_ITEM_COUNT
+} menu_item_t;
+
+typedef enum
+{
+    MENU_EVENT_NONE = 0,
+    MENU_EVENT_MINUS,
+    MENU_EVENT_OK,
+    MENU_EVENT_PLUS,
+    MENU_EVENT_LONG_OK
+} menu_event_t;
+
+typedef struct
+{
+    uint8_t active;
+    menu_item_t item;
+} menu_state_t;
+
+void menu_init(menu_state_t *menu);
+void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t event);
+const char *menu_item_label(menu_item_t item);
+int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock);
+
+#endif
