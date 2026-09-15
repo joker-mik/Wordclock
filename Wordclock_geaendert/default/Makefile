@@ -1,77 +1,52 @@
 ###############################################################################
-# Makefile for the project main
+# Makefile for the Wordclock firmware
 ###############################################################################
 
-## General Flags
 PROJECT = main
 MCU = atmega8
 TARGET = main.elf
-CC = avr-gcc.exe
+CC ?= avr-gcc
+OBJCOPY ?= avr-objcopy
+OBJDUMP ?= avr-objdump
+SIZE ?= avr-size
 
-## Options common to compile, link and assembly rules
 COMMON = -mmcu=$(MCU)
-
-## Compile options common for all C compilation units.
-CFLAGS = $(COMMON)
-CFLAGS += -Wall -gdwarf-2  -Os -fsigned-char
-CFLAGS += -MD -MP -MT $(*F).o -MF dep/$(@F).d 
-
-## Assembly specific flags
-ASMFLAGS = $(COMMON)
-ASMFLAGS += $(CFLAGS)
-ASMFLAGS += -x assembler-with-cpp -Wa,-gdwarf2
-
-## Linker flags
+CFLAGS = $(COMMON) -Wall -Wextra -Werror=implicit-function-declaration -Os -fsigned-char
+CFLAGS += -MMD -MP
 LDFLAGS = $(COMMON)
-LDFLAGS += 
 
-
-## Intel Hex file production flags
 HEX_FLASH_FLAGS = -R .eeprom
-
-HEX_EEPROM_FLAGS = -j .eeprom
-HEX_EEPROM_FLAGS += --set-section-flags=.eeprom="alloc,load"
+HEX_EEPROM_FLAGS = -j .eeprom --set-section-flags=.eeprom=alloc,load
 HEX_EEPROM_FLAGS += --change-section-lma .eeprom=0 --no-change-warnings
 
+OBJECTS = main.o uart.o
 
-## Objects that must be built in order to link
-OBJECTS = main.o uart.o 
+.PHONY: all clean size
 
-## Objects explicitly added by the user
-LINKONLYOBJECTS = 
-
-## Build
 all: $(TARGET) main.hex main.eep size
 
-## Compile
 main.o: ../main.c
-	$(CC) $(INCLUDES) $(CFLAGS) -c  $<
+	$(CC) $(CFLAGS) -c $< -o $@
 
 uart.o: ../uart.c
-	$(CC) $(INCLUDES) $(CFLAGS) -c  $<
+	$(CC) $(CFLAGS) -c $< -o $@
 
-##Link
 $(TARGET): $(OBJECTS)
-	 $(CC) $(LDFLAGS) $(OBJECTS) $(LINKONLYOBJECTS) $(LIBDIRS) $(LIBS) -o $(TARGET)
+	$(CC) $(LDFLAGS) $(OBJECTS) -o $@
 
-%.hex: $(TARGET)
-	avr-objcopy -O ihex $(HEX_FLASH_FLAGS)  $< $@
+main.hex: $(TARGET)
+	$(OBJCOPY) -O ihex $(HEX_FLASH_FLAGS) $< $@
 
-%.eep: $(TARGET)
-	-avr-objcopy $(HEX_EEPROM_FLAGS) -O ihex $< $@ || exit 0
+main.eep: $(TARGET)
+	-$(OBJCOPY) $(HEX_EEPROM_FLAGS) -O ihex $< $@ || true
 
-%.lss: $(TARGET)
-	avr-objdump -h -S $< > $@
+main.lss: $(TARGET)
+	$(OBJDUMP) -h -S $< > $@
 
-size: ${TARGET}
-	@echo
-	@avr-size -C --mcu=${MCU} ${TARGET}
+size: $(TARGET)
+	$(SIZE) -C --mcu=$(MCU) $(TARGET)
 
-## Clean target
-.PHONY: clean
 clean:
-	-rm -rf $(OBJECTS) main.elf dep/* main.hex main.eep
+	rm -f $(OBJECTS) $(OBJECTS:.o=.d) main.elf main.hex main.eep main.lss
 
-## Other dependencies
--include $(shell mkdir dep 2>/dev/null) $(wildcard dep/*)
-
+-include $(OBJECTS:.o=.d)
