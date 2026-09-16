@@ -29,11 +29,13 @@ typedef enum
 typedef struct
 {
     uint8_t active;
+    uint8_t save_requested;
     menu_item_t item;
 } menu_state_t;
 
 void menu_init(menu_state_t *menu);
 void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t event);
+uint8_t menu_take_save_request(menu_state_t *menu);
 const char *menu_item_label(menu_item_t item);
 int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock);
 
