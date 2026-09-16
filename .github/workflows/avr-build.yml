@@ -39,6 +39,14 @@ jobs:
             -o /tmp/test_menu
           /tmp/test_menu
 
+      - name: Run display control tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_display_control.c \
+            Wordclock_geaendert/display_control.c \
+            -o /tmp/test_display_control
+          /tmp/test_display_control
+
       - name: Install AVR toolchain
         run: |
           sudo apt-get update
