@@ -1,0 +1,32 @@
+name: Button Pin Scan Build
+
+on:
+  push:
+    branches:
+      - diagnostic/button-pin-scan
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc binutils-avr make
+
+      - name: Build diagnostic firmware
+        working-directory: diagnostics/button_pin_scan
+        run: |
+          make clean
+          make
+
+      - name: Upload diagnostic HEX
+        uses: actions/upload-artifact@v7
+        with:
+          name: button-pin-scan-atmega8
+          path: diagnostics/button_pin_scan/button_pin_scan.hex
+          if-no-files-found: error
