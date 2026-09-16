@@ -26,15 +26,19 @@ static void test_enter_navigate_exit(void)
 
     menu_init(&menu);
     assert(menu.active == 0U);
+    assert(menu.save_requested == 0U);
 
     menu_handle_event(&menu, &c, MENU_EVENT_LONG_OK);
     assert(menu.active == 1U && menu.item == MENU_ITEM_HOUR);
+    assert(menu.save_requested == 0U);
 
     menu_handle_event(&menu, &c, MENU_EVENT_OK);
     assert(menu.item == MENU_ITEM_MINUTE);
 
     menu_handle_event(&menu, &c, MENU_EVENT_LONG_OK);
     assert(menu.active == 0U);
+    assert(menu_take_save_request(&menu) == 1U);
+    assert(menu_take_save_request(&menu) == 0U);
 }
 
 static void test_hour_and_minute_wrap(void)
