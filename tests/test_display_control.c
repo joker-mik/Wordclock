@@ -23,7 +23,7 @@ static wordclock_settings_t make_settings(void)
 {
     wordclock_settings_t s;
     s.es_ist_enabled = 1U;
-    s.uhr_enabled = 1U;
+    s.uhr_mode = UHR_MODE_EXACT;
     s.night_enabled = 1U;
     s.night_off_hour = 23U;
     s.night_off_minute = 0U;
@@ -75,6 +75,23 @@ static void test_disabled_and_equal_times(void)
     assert(display_night_active(&c, &s) == 0U);
 }
 
+static void test_uhr_modes(void)
+{
+    wordclock_settings_t s = make_settings();
+
+    s.uhr_mode = UHR_MODE_ALWAYS;
+    assert(display_uhr_visible(&s, 1U) == 1U);
+    assert(display_uhr_visible(&s, 0U) == 1U);
+
+    s.uhr_mode = UHR_MODE_EXACT;
+    assert(display_uhr_visible(&s, 1U) == 1U);
+    assert(display_uhr_visible(&s, 0U) == 0U);
+
+    s.uhr_mode = UHR_MODE_OFF;
+    assert(display_uhr_visible(&s, 1U) == 0U);
+    assert(display_uhr_visible(&s, 0U) == 0U);
+}
+
 static void test_demo_progression(void)
 {
     clock_state_t c = make_clock(5U, 57U);
@@ -97,6 +114,7 @@ int main(void)
     test_night_across_midnight();
     test_daytime_interval();
     test_disabled_and_equal_times();
+    test_uhr_modes();
     test_demo_progression();
     puts("display control tests passed");
     return 0;
