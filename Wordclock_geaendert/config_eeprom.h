@@ -3,21 +3,19 @@
 
 #include <stdint.h>
 #include "clock_core.h"
+#include "wordclock_settings.h"
 
 #define CONFIG_DEFAULT_CAL_PPM 61
 #define CONFIG_DEFAULT_DST_ENABLED 0U
+#define CONFIG_DEFAULT_ES_IST_ENABLED 1U
+#define CONFIG_DEFAULT_UHR_ENABLED 1U
+#define CONFIG_DEFAULT_NIGHT_ENABLED 0U
+#define CONFIG_DEFAULT_NIGHT_OFF_HOUR 23U
+#define CONFIG_DEFAULT_NIGHT_OFF_MINUTE 0U
+#define CONFIG_DEFAULT_NIGHT_ON_HOUR 6U
+#define CONFIG_DEFAULT_NIGHT_ON_MINUTE 0U
 
-/*
- * Load persistent settings into the clock state.
- * Returns 1 when a valid EEPROM record was loaded.
- * Returns 0 when defaults had to be applied and written to EEPROM.
- */
-uint8_t config_eeprom_load(clock_state_t *clock);
-
-/*
- * Store DST and calibration settings using EEPROM update semantics.
- * The written record is read back and validated before success is returned.
- */
-uint8_t config_eeprom_save(const clock_state_t *clock);
+uint8_t config_eeprom_load(clock_state_t *clock, wordclock_settings_t *settings);
+uint8_t config_eeprom_save(const clock_state_t *clock, const wordclock_settings_t *settings);
 
 #endif
