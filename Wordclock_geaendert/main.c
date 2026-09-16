@@ -115,9 +115,7 @@ static void draw_phrase(const wordclock_view_t *view)
 {
     switch (view->phrase)
     {
-        case WC_EXACT:
-            if (settings.uhr_enabled) WORD_UHR;
-            break;
+        case WC_EXACT:            break;
         case WC_FIVE_AFTER:       WORD_FUENF; WORD_NACH; break;
         case WC_TEN_AFTER:        WORD_ZEHN; WORD_NACH; break;
         case WC_QUARTER:          WORD_VIERTEL; break;
@@ -142,6 +140,9 @@ static void draw_word_time(uint8 hour, uint8 minute)
     wordclock_build_view(hour, minute, &view);
     draw_phrase(&view);
     draw_hour_word(&view);
+
+    if (display_uhr_visible(&settings, (uint8)(view.phrase == WC_EXACT)))
+        WORD_UHR;
 }
 
 static void draw_time(void)
@@ -221,7 +222,7 @@ static void init_clock(void)
 static void init_settings(void)
 {
     settings.es_ist_enabled = CONFIG_DEFAULT_ES_IST_ENABLED;
-    settings.uhr_enabled = CONFIG_DEFAULT_UHR_ENABLED;
+    settings.uhr_mode = CONFIG_DEFAULT_UHR_MODE;
     settings.night_enabled = CONFIG_DEFAULT_NIGHT_ENABLED;
     settings.night_off_hour = CONFIG_DEFAULT_NIGHT_OFF_HOUR;
     settings.night_off_minute = CONFIG_DEFAULT_NIGHT_OFF_MINUTE;
