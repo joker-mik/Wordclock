@@ -27,6 +27,15 @@ uint8_t display_night_active(const clock_state_t *clock, const wordclock_setting
     return (uint8_t)(now >= off || now < on);
 }
 
+uint8_t display_uhr_visible(const wordclock_settings_t *settings, uint8_t exact_block)
+{
+    if (settings->uhr_mode == (uint8_t)UHR_MODE_ALWAYS)
+        return 1U;
+    if (settings->uhr_mode == (uint8_t)UHR_MODE_EXACT)
+        return exact_block ? 1U : 0U;
+    return 0U;
+}
+
 uint16_t display_demo_start_minute(const clock_state_t *clock)
 {
     uint16_t now = minute_of_day(clock->hour, clock->minute);
