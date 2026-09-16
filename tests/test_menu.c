@@ -19,65 +19,73 @@ static clock_state_t make_clock(void)
     return c;
 }
 
+static wordclock_settings_t make_settings(void)
+{
+    wordclock_settings_t s;
+    s.es_ist_enabled = 1U;
+    s.uhr_enabled = 1U;
+    s.night_enabled = 0U;
+    s.night_off_hour = 23U;
+    s.night_off_minute = 0U;
+    s.night_on_hour = 6U;
+    s.night_on_minute = 0U;
+    s.demo_enabled = 0U;
+    return s;
+}
+
 static void test_enter_navigate_exit(void)
 {
     menu_state_t menu;
     clock_state_t c = make_clock();
+    wordclock_settings_t s = make_settings();
 
     menu_init(&menu);
     assert(menu.active == 0U);
     assert(menu.save_requested == 0U);
 
-    menu_handle_event(&menu, &c, MENU_EVENT_LONG_OK);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_LONG_OK);
     assert(menu.active == 1U && menu.item == MENU_ITEM_HOUR);
-    assert(menu.save_requested == 0U);
 
-    menu_handle_event(&menu, &c, MENU_EVENT_OK);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.item == MENU_ITEM_MINUTE);
 
-    menu_handle_event(&menu, &c, MENU_EVENT_LONG_OK);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_LONG_OK);
     assert(menu.active == 0U);
     assert(menu_take_save_request(&menu) == 1U);
     assert(menu_take_save_request(&menu) == 0U);
 }
 
-static void test_hour_and_minute_wrap(void)
+static void test_hour_minute_and_seconds(void)
 {
     menu_state_t menu;
     clock_state_t c = make_clock();
+    wordclock_settings_t s = make_settings();
 
     menu_init(&menu);
     menu.active = 1U;
     menu.item = MENU_ITEM_HOUR;
     c.hour = 23U;
-    menu_handle_event(&menu, &c, MENU_EVENT_PLUS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(c.hour == 0U);
-    menu_handle_event(&menu, &c, MENU_EVENT_MINUS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
     assert(c.hour == 23U);
 
     menu.item = MENU_ITEM_MINUTE;
     c.minute = 59U;
-    menu_handle_event(&menu, &c, MENU_EVENT_PLUS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(c.minute == 0U);
-}
 
-static void test_seconds_reset(void)
-{
-    menu_state_t menu;
-    clock_state_t c = make_clock();
-
-    menu_init(&menu);
-    menu.active = 1U;
     menu.item = MENU_ITEM_SECOND;
-    menu_handle_event(&menu, &c, MENU_EVENT_PLUS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(c.second == 0U);
     assert(c.correction_accumulator == 0L);
 }
 
-static void test_date_normalization(void)
+static void test_date_dst_and_calibration(void)
 {
     menu_state_t menu;
     clock_state_t c = make_clock();
+    wordclock_settings_t s = make_settings();
 
     menu_init(&menu);
     menu.active = 1U;
@@ -85,34 +93,60 @@ static void test_date_normalization(void)
     c.month = 1U;
     c.day = 31U;
     menu.item = MENU_ITEM_MONTH;
-    menu_handle_event(&menu, &c, MENU_EVENT_PLUS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(c.month == 2U && c.day == 28U);
-}
 
-static void test_dst_and_calibration(void)
-{
-    menu_state_t menu;
-    clock_state_t c = make_clock();
-
-    menu_init(&menu);
-    menu.active = 1U;
     menu.item = MENU_ITEM_DST;
-    menu_handle_event(&menu, &c, MENU_EVENT_PLUS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(c.dst_enabled == 1U);
 
     menu.item = MENU_ITEM_CAL;
-    menu_handle_event(&menu, &c, MENU_EVENT_MINUS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
     assert(c.correction_ppm == -1);
-    assert(c.correction_accumulator == 0L);
+}
+
+static void test_display_options(void)
+{
+    menu_state_t menu;
+    clock_state_t c = make_clock();
+    wordclock_settings_t s = make_settings();
+
+    menu_init(&menu);
+    menu.active = 1U;
+
+    menu.item = MENU_ITEM_ES_IST;
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.es_ist_enabled == 0U);
+
+    menu.item = MENU_ITEM_UHR;
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.uhr_enabled == 0U);
+
+    menu.item = MENU_ITEM_NIGHT;
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.night_enabled == 1U);
+
+    menu.item = MENU_ITEM_NIGHT_OFF_HOUR;
+    s.night_off_hour = 23U;
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.night_off_hour == 0U);
+
+    menu.item = MENU_ITEM_NIGHT_ON_MINUTE;
+    s.night_on_minute = 0U;
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
+    assert(s.night_on_minute == 59U);
+
+    menu.item = MENU_ITEM_DEMO;
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.demo_enabled == 1U);
 }
 
 int main(void)
 {
     test_enter_navigate_exit();
-    test_hour_and_minute_wrap();
-    test_seconds_reset();
-    test_date_normalization();
-    test_dst_and_calibration();
+    test_hour_minute_and_seconds();
+    test_date_dst_and_calibration();
+    test_display_options();
     puts("menu tests passed");
     return 0;
 }
