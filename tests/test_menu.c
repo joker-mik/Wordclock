@@ -23,7 +23,7 @@ static wordclock_settings_t make_settings(void)
 {
     wordclock_settings_t s;
     s.es_ist_enabled = 1U;
-    s.uhr_enabled = 1U;
+    s.uhr_mode = UHR_MODE_EXACT;
     s.night_enabled = 0U;
     s.night_off_hour = 23U;
     s.night_off_minute = 0U;
@@ -119,8 +119,15 @@ static void test_display_options(void)
     assert(s.es_ist_enabled == 0U);
 
     menu.item = MENU_ITEM_UHR;
+    assert(s.uhr_mode == UHR_MODE_EXACT);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
-    assert(s.uhr_enabled == 0U);
+    assert(s.uhr_mode == UHR_MODE_OFF);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.uhr_mode == UHR_MODE_ALWAYS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.uhr_mode == UHR_MODE_EXACT);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
+    assert(s.uhr_mode == UHR_MODE_ALWAYS);
 
     menu.item = MENU_ITEM_NIGHT;
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
