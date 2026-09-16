@@ -80,6 +80,7 @@ static void adjust_value(menu_item_t item, clock_state_t *clock, int8_t directio
 void menu_init(menu_state_t *menu)
 {
     menu->active = 0U;
+    menu->save_requested = 0U;
     menu->item = MENU_ITEM_HOUR;
 }
 
@@ -90,6 +91,7 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t ev
         if (event == MENU_EVENT_LONG_OK)
         {
             menu->active = 1U;
+            menu->save_requested = 0U;
             menu->item = MENU_ITEM_HOUR;
         }
         return;
@@ -98,6 +100,7 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t ev
     if (event == MENU_EVENT_LONG_OK)
     {
         menu->active = 0U;
+        menu->save_requested = 1U;
         return;
     }
 
@@ -111,6 +114,13 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t ev
         adjust_value(menu->item, clock, 1);
     else if (event == MENU_EVENT_MINUS)
         adjust_value(menu->item, clock, -1);
+}
+
+uint8_t menu_take_save_request(menu_state_t *menu)
+{
+    uint8_t requested = menu->save_requested;
+    menu->save_requested = 0U;
+    return requested;
 }
 
 const char *menu_item_label(menu_item_t item)
