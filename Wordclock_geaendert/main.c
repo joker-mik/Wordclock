@@ -14,6 +14,8 @@
 #include "wordclock_logic.h"
 #include "clock_core.h"
 #include "config_eeprom.h"
+#include "display_control.h"
+#include "wordclock_settings.h"
 
 //=== Portpins ===
 #define DATA_SET        PORTB |=  (1<<4)
@@ -33,6 +35,7 @@
 #define WORD_NACH             render[2]|=0x04; render[3]|=0x04; render[4]|=0x04; render[5]|=0x04
 #define WORD_DREIVIERTEL      render[1]|=0x08; render[2]|=0x08; render[3]|=0x08; render[4]|=0x08; render[5]|=0x08; render[6]|=0x08; render[7]|=0x08; render[8]|=0x08; render[9]|=0x08; render[10]|=0x08; render[11]|=0x08
 #define WORD_VIERTEL          render[5]|=0x08; render[6]|=0x08; render[7]|=0x08; render[8]|=0x08; render[9]|=0x08; render[10]|=0x08; render[11]|=0x08
+#define WORD_DELUEKS          render[3]|=0x10; render[4]|=0x10; render[5]|=0x10; render[6]|=0x10; render[7]|=0x10; render[8]|=0x10
 #define WORD_HALB             render[0]|=0x20; render[1]|=0x20; render[2]|=0x20; render[3]|=0x20
 #define WORD_11               render[5]|=0x20; render[6]|=0x20; render[7]|=0x20
 #define WORD_5                render[7]|=0x20; render[8]|=0x20; render[9]|=0x20; render[10]|=0x20
@@ -74,6 +77,9 @@ static uint8 time_setup_cnt1;
 static volatile uint8 pending_seconds;
 static volatile uint8 key_flag;
 static clock_state_t clock_state;
+static wordclock_settings_t settings;
+static uint16 demo_minute;
+static uint8 startup_seconds;
 
 static void publish_render(void)
 {
@@ -109,7 +115,9 @@ static void draw_phrase(const wordclock_view_t *view)
 {
     switch (view->phrase)
     {
-        case WC_EXACT:            WORD_UHR; break;
+        case WC_EXACT:
+            if (settings.uhr_enabled) WORD_UHR;
+            break;
         case WC_FIVE_AFTER:       WORD_FUENF; WORD_NACH; break;
         case WC_TEN_AFTER:        WORD_ZEHN; WORD_NACH; break;
         case WC_QUARTER:          WORD_VIERTEL; break;
@@ -124,12 +132,46 @@ static void draw_phrase(const wordclock_view_t *view)
     }
 }
 
+static void draw_word_time(uint8 hour, uint8 minute)
+{
+    wordclock_view_t view;
+
+    if (settings.es_ist_enabled)
+        WORD_ES_IST;
+
+    wordclock_build_view(hour, minute, &view);
+    draw_phrase(&view);
+    draw_hour_word(&view);
+}
+
 static void draw_time(void)
 {
     uint8 i;
-    wordclock_view_t view;
+    uint8 demo_hour;
+    uint8 demo_min;
 
     CLEAR_ALL;
+
+    if (startup_seconds > 0U)
+    {
+        WORD_DELUEKS;
+        publish_render();
+        return;
+    }
+
+    if (settings.demo_enabled)
+    {
+        display_demo_time(demo_minute, &demo_hour, &demo_min);
+        draw_word_time(demo_hour, demo_min);
+        publish_render();
+        return;
+    }
+
+    if (display_night_active(&clock_state, &settings))
+    {
+        publish_render();
+        return;
+    }
 
     if (time_setup == 2)
     {
@@ -155,11 +197,8 @@ static void draw_time(void)
     }
     else
     {
-        WORD_ES_IST;
-        wordclock_build_view(clock_state.hour, clock_state.minute, &view);
-        draw_phrase(&view);
-        draw_hour_word(&view);
-        /* view.minute_leds will drive the four external LEDs after pin mapping. */
+        draw_word_time(clock_state.hour, clock_state.minute);
+        /* minute LEDs will use minute % 5 after the real output pins are known. */
     }
 
     publish_render();
@@ -177,6 +216,18 @@ static void init_clock(void)
     clock_state.dst_active = 0U;
     clock_state.correction_ppm = CONFIG_DEFAULT_CAL_PPM;
     clock_state.correction_accumulator = 0L;
+}
+
+static void init_settings(void)
+{
+    settings.es_ist_enabled = CONFIG_DEFAULT_ES_IST_ENABLED;
+    settings.uhr_enabled = CONFIG_DEFAULT_UHR_ENABLED;
+    settings.night_enabled = CONFIG_DEFAULT_NIGHT_ENABLED;
+    settings.night_off_hour = CONFIG_DEFAULT_NIGHT_OFF_HOUR;
+    settings.night_off_minute = CONFIG_DEFAULT_NIGHT_OFF_MINUTE;
+    settings.night_on_hour = CONFIG_DEFAULT_NIGHT_ON_HOUR;
+    settings.night_on_minute = CONFIG_DEFAULT_NIGHT_ON_MINUTE;
+    settings.demo_enabled = 0U;
 }
 
 int main(void)
@@ -203,13 +254,16 @@ int main(void)
     uart_puts_p("\r\nWordClock V2 development build\r\n");
 
     init_clock();
-    config_loaded = config_eeprom_load(&clock_state);
+    init_settings();
+    config_loaded = config_eeprom_load(&clock_state, &settings);
     if (config_loaded)
         uart_puts_p("EEPROM config loaded\r\n");
     else
         uart_puts_p("EEPROM config initialized with defaults\r\n");
 
-    time_setup = 0;
+    time_setup = 0U;
+    startup_seconds = 3U;
+    demo_minute = display_demo_start_minute(&clock_state);
     draw_time();
 
     sei();
@@ -225,19 +279,27 @@ int main(void)
 
             clock_tick_1hz(&clock_state);
 
-            if (BUTTON)
+            if (startup_seconds > 0U)
+            {
+                startup_seconds--;
+            }
+            else if (settings.demo_enabled)
+            {
+                demo_minute = display_demo_advance(demo_minute);
+            }
+            else if (BUTTON)
             {
                 time_setup_cnt1++;
                 if (time_setup_cnt1 == 4U)
                 {
                     time_setup++;
-                    if (time_setup > 2U) time_setup = 0;
+                    if (time_setup > 2U) time_setup = 0U;
                 }
             }
             else
             {
                 time_setup_cnt0++;
-                if (time_setup_cnt0 > 5U) time_setup = 0;
+                if (time_setup_cnt0 > 5U) time_setup = 0U;
             }
             draw_time();
         }
@@ -248,12 +310,12 @@ int main(void)
             if (!BUTTON && button_mem)
             {
                 button_mem = false;
-                if (time_setup == 1)
+                if (time_setup == 1U)
                 {
                     clock_state.minute = (clock_state.minute < 59U) ?
                         (uint8)(clock_state.minute + 1U) : 0U;
                 }
-                if (time_setup == 2)
+                if (time_setup == 2U)
                 {
                     clock_state.hour = (clock_state.hour < 23U) ?
                         (uint8)(clock_state.hour + 1U) : 0U;
@@ -263,11 +325,11 @@ int main(void)
             if (BUTTON)
             {
                 button_mem = true;
-                time_setup_cnt0 = 0;
+                time_setup_cnt0 = 0U;
             }
             else
             {
-                time_setup_cnt1 = 0;
+                time_setup_cnt1 = 0U;
             }
             draw_time();
         }
@@ -286,7 +348,7 @@ ISR(TIMER1_COMPA_vect)
     if (col_cnt > 11U)
     {
         key_flag = true;
-        col_cnt = 0;
+        col_cnt = 0U;
         DATA_CLR;
     }
     else
