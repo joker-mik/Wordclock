@@ -1,7 +1,7 @@
 #include "menu.h"
 
 #define CAL_MIN_PPM (-999)
-#define CAL_MAX_PPM (999)
+#define CAL_MAX_PPM 999
 
 static uint8_t wrap_inc_u8(uint8_t value, uint8_t min_value, uint8_t max_value)
 {
@@ -13,7 +13,8 @@ static uint8_t wrap_dec_u8(uint8_t value, uint8_t min_value, uint8_t max_value)
     return (value <= min_value) ? max_value : (uint8_t)(value - 1U);
 }
 
-static void adjust_value(menu_item_t item, clock_state_t *clock, int8_t direction)
+static void adjust_value(menu_item_t item, clock_state_t *clock,
+                         wordclock_settings_t *settings, int8_t direction)
 {
     uint8_t max_day;
 
@@ -72,6 +73,46 @@ static void adjust_value(menu_item_t item, clock_state_t *clock, int8_t directio
             clock->correction_accumulator = 0L;
             break;
 
+        case MENU_ITEM_ES_IST:
+            settings->es_ist_enabled = (uint8_t)!settings->es_ist_enabled;
+            break;
+
+        case MENU_ITEM_UHR:
+            settings->uhr_enabled = (uint8_t)!settings->uhr_enabled;
+            break;
+
+        case MENU_ITEM_NIGHT:
+            settings->night_enabled = (uint8_t)!settings->night_enabled;
+            break;
+
+        case MENU_ITEM_NIGHT_OFF_HOUR:
+            settings->night_off_hour = (direction > 0) ?
+                wrap_inc_u8(settings->night_off_hour, 0U, 23U) :
+                wrap_dec_u8(settings->night_off_hour, 0U, 23U);
+            break;
+
+        case MENU_ITEM_NIGHT_OFF_MINUTE:
+            settings->night_off_minute = (direction > 0) ?
+                wrap_inc_u8(settings->night_off_minute, 0U, 59U) :
+                wrap_dec_u8(settings->night_off_minute, 0U, 59U);
+            break;
+
+        case MENU_ITEM_NIGHT_ON_HOUR:
+            settings->night_on_hour = (direction > 0) ?
+                wrap_inc_u8(settings->night_on_hour, 0U, 23U) :
+                wrap_dec_u8(settings->night_on_hour, 0U, 23U);
+            break;
+
+        case MENU_ITEM_NIGHT_ON_MINUTE:
+            settings->night_on_minute = (direction > 0) ?
+                wrap_inc_u8(settings->night_on_minute, 0U, 59U) :
+                wrap_dec_u8(settings->night_on_minute, 0U, 59U);
+            break;
+
+        case MENU_ITEM_DEMO:
+            settings->demo_enabled = (uint8_t)!settings->demo_enabled;
+            break;
+
         default:
             break;
     }
@@ -84,7 +125,8 @@ void menu_init(menu_state_t *menu)
     menu->item = MENU_ITEM_HOUR;
 }
 
-void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t event)
+void menu_handle_event(menu_state_t *menu, clock_state_t *clock,
+                       wordclock_settings_t *settings, menu_event_t event)
 {
     if (!menu->active)
     {
@@ -111,9 +153,9 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock, menu_event_t ev
     }
 
     if (event == MENU_EVENT_PLUS)
-        adjust_value(menu->item, clock, 1);
+        adjust_value(menu->item, clock, settings, 1);
     else if (event == MENU_EVENT_MINUS)
-        adjust_value(menu->item, clock, -1);
+        adjust_value(menu->item, clock, settings, -1);
 }
 
 uint8_t menu_take_save_request(menu_state_t *menu)
@@ -127,7 +169,8 @@ const char *menu_item_label(menu_item_t item)
 {
     static const char * const labels[MENU_ITEM_COUNT] =
     {
-        "H", "MIN", "SEC", "DAY", "MON", "YR", "DST", "CAL"
+        "H", "MIN", "SEC", "DAY", "MON", "YR", "DST", "CAL",
+        "ES", "UHR", "NIGHT", "OFFH", "OFFM", "ONH", "ONM", "DEMO"
     };
 
     if ((uint8_t)item >= (uint8_t)MENU_ITEM_COUNT)
@@ -135,18 +178,27 @@ const char *menu_item_label(menu_item_t item)
     return labels[item];
 }
 
-int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock)
+int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
+                        const wordclock_settings_t *settings)
 {
     switch (menu->item)
     {
-        case MENU_ITEM_HOUR:   return (int16_t)clock->hour;
-        case MENU_ITEM_MINUTE: return (int16_t)clock->minute;
-        case MENU_ITEM_SECOND: return (int16_t)clock->second;
-        case MENU_ITEM_DAY:    return (int16_t)clock->day;
-        case MENU_ITEM_MONTH:  return (int16_t)clock->month;
-        case MENU_ITEM_YEAR:   return (int16_t)(clock->year % 100U);
-        case MENU_ITEM_DST:    return (int16_t)clock->dst_enabled;
-        case MENU_ITEM_CAL:    return clock->correction_ppm;
-        default:               return 0;
+        case MENU_ITEM_HOUR:             return (int16_t)clock->hour;
+        case MENU_ITEM_MINUTE:           return (int16_t)clock->minute;
+        case MENU_ITEM_SECOND:           return (int16_t)clock->second;
+        case MENU_ITEM_DAY:              return (int16_t)clock->day;
+        case MENU_ITEM_MONTH:            return (int16_t)clock->month;
+        case MENU_ITEM_YEAR:             return (int16_t)(clock->year % 100U);
+        case MENU_ITEM_DST:              return (int16_t)clock->dst_enabled;
+        case MENU_ITEM_CAL:              return clock->correction_ppm;
+        case MENU_ITEM_ES_IST:           return (int16_t)settings->es_ist_enabled;
+        case MENU_ITEM_UHR:              return (int16_t)settings->uhr_enabled;
+        case MENU_ITEM_NIGHT:            return (int16_t)settings->night_enabled;
+        case MENU_ITEM_NIGHT_OFF_HOUR:   return (int16_t)settings->night_off_hour;
+        case MENU_ITEM_NIGHT_OFF_MINUTE: return (int16_t)settings->night_off_minute;
+        case MENU_ITEM_NIGHT_ON_HOUR:    return (int16_t)settings->night_on_hour;
+        case MENU_ITEM_NIGHT_ON_MINUTE:  return (int16_t)settings->night_on_minute;
+        case MENU_ITEM_DEMO:             return (int16_t)settings->demo_enabled;
+        default:                         return 0;
     }
 }
