@@ -78,7 +78,11 @@ static void adjust_value(menu_item_t item, clock_state_t *clock,
             break;
 
         case MENU_ITEM_UHR:
-            settings->uhr_enabled = (uint8_t)!settings->uhr_enabled;
+            if (direction > 0)
+                settings->uhr_mode = (uint8_t)((settings->uhr_mode + 1U) % (uint8_t)UHR_MODE_COUNT);
+            else
+                settings->uhr_mode = (settings->uhr_mode == 0U) ?
+                    (uint8_t)(UHR_MODE_COUNT - 1U) : (uint8_t)(settings->uhr_mode - 1U);
             break;
 
         case MENU_ITEM_NIGHT:
@@ -192,7 +196,7 @@ int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
         case MENU_ITEM_DST:              return (int16_t)clock->dst_enabled;
         case MENU_ITEM_CAL:              return clock->correction_ppm;
         case MENU_ITEM_ES_IST:           return (int16_t)settings->es_ist_enabled;
-        case MENU_ITEM_UHR:              return (int16_t)settings->uhr_enabled;
+        case MENU_ITEM_UHR:              return (int16_t)settings->uhr_mode;
         case MENU_ITEM_NIGHT:            return (int16_t)settings->night_enabled;
         case MENU_ITEM_NIGHT_OFF_HOUR:   return (int16_t)settings->night_off_hour;
         case MENU_ITEM_NIGHT_OFF_MINUTE: return (int16_t)settings->night_off_minute;
