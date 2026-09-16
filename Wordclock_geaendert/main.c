@@ -13,6 +13,7 @@
 #include "uart.h"
 #include "wordclock_logic.h"
 #include "clock_core.h"
+#include "config_eeprom.h"
 
 //=== Portpins ===
 #define DATA_SET        PORTB |=  (1<<4)
@@ -172,14 +173,16 @@ static void init_clock(void)
     clock_state.hour = 0U;
     clock_state.minute = 0U;
     clock_state.second = 0U;
-    clock_state.dst_enabled = 0U;
+    clock_state.dst_enabled = CONFIG_DEFAULT_DST_ENABLED;
     clock_state.dst_active = 0U;
-    clock_state.correction_ppm = 0;
+    clock_state.correction_ppm = CONFIG_DEFAULT_CAL_PPM;
     clock_state.correction_accumulator = 0L;
 }
 
 int main(void)
 {
+    uint8 config_loaded;
+
     DDRC = 0x0F;
     DDRD = 0xF0;
     DDRB = 0x03 + (1<<2) + (1<<3) + (1<<4);
@@ -200,6 +203,12 @@ int main(void)
     uart_puts_p("\r\nWordClock V2 development build\r\n");
 
     init_clock();
+    config_loaded = config_eeprom_load(&clock_state);
+    if (config_loaded)
+        uart_puts_p("EEPROM config loaded\r\n");
+    else
+        uart_puts_p("EEPROM config initialized with defaults\r\n");
+
     time_setup = 0;
     draw_time();
 
