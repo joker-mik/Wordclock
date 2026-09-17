@@ -36,6 +36,7 @@
 #define WORD_ES_IST           render[0]|=1; render[1]|=1; render[3]|=1; render[4]|=1; render[5]|=1
 #define WORD_FUENF            render[7]|=1; render[8]|=1; render[9]|=1; render[10]|=1
 #define WORD_ZEHN             render[0]|=0x02; render[1]|=0x02; render[2]|=0x02; render[3]|=0x02
+#define WORD_ZWANZIG          render[4]|=0x02; render[5]|=0x02; render[6]|=0x02; render[7]|=0x02; render[8]|=0x02; render[9]|=0x02; render[10]|=0x02
 #define WORD_VOR              render[7]|=0x04; render[8]|=0x04; render[9]|=0x04
 #define WORD_NACH             render[2]|=0x04; render[3]|=0x04; render[4]|=0x04; render[5]|=0x04
 #define WORD_DREIVIERTEL      render[1]|=0x08; render[2]|=0x08; render[3]|=0x08; render[4]|=0x08; render[5]|=0x08; render[6]|=0x08; render[7]|=0x08; render[8]|=0x08; render[9]|=0x08; render[10]|=0x08; render[11]|=0x08
@@ -226,6 +227,8 @@ static void draw_phrase(const wordclock_view_t *view)
         case WC_THREE_QUARTERS: WORD_DREIVIERTEL; break;
         case WC_TEN_BEFORE: WORD_ZEHN; WORD_VOR; break;
         case WC_FIVE_BEFORE: WORD_FUENF; WORD_VOR; break;
+        case WC_TWENTY_AFTER: WORD_ZWANZIG; WORD_NACH; break;
+        case WC_TWENTY_BEFORE: WORD_ZWANZIG; WORD_VOR; break;
     }
 }
 
