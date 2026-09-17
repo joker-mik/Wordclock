@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "../Wordclock_geaendert/button_input.h"
+#include "../button_input.h"
 
 static button_event_t sample_n(button_input_t *b, uint8_t minus, uint8_t ok,
                                uint8_t plus, unsigned count)

@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../Wordclock_geaendert/menu.h"
+#include "../menu.h"
 
 static clock_state_t make_clock(void)
 {

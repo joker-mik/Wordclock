@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include "../Wordclock_geaendert/wordclock_logic.h"
+#include "../wordclock_logic.h"
 
 static void assert_view(uint8_t hour, uint8_t minute,
                         wordclock_phrase_t phrase,

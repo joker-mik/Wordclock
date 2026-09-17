@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include "../Wordclock_geaendert/clock_core.h"
+#include "../clock_core.h"
 
 static clock_state_t make_clock(uint16_t year, uint8_t month, uint8_t day,
                                 uint8_t hour, uint8_t minute, uint8_t second)

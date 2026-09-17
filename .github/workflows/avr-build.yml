@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/wordclock-v2
   pull_request:
 
 jobs:
@@ -18,7 +17,7 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror \
             tests/test_wordclock_logic.c \
-            Wordclock_geaendert/wordclock_logic.c \
+            wordclock_logic.c \
             -o /tmp/test_wordclock_logic
           /tmp/test_wordclock_logic
 
@@ -26,7 +25,7 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror \
             tests/test_clock_core.c \
-            Wordclock_geaendert/clock_core.c \
+            clock_core.c \
             -o /tmp/test_clock_core
           /tmp/test_clock_core
 
@@ -34,8 +33,8 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror \
             tests/test_menu.c \
-            Wordclock_geaendert/menu.c \
-            Wordclock_geaendert/clock_core.c \
+            menu.c \
+            clock_core.c \
             -o /tmp/test_menu
           /tmp/test_menu
 
@@ -43,7 +42,7 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror \
             tests/test_display_control.c \
-            Wordclock_geaendert/display_control.c \
+            display_control.c \
             -o /tmp/test_display_control
           /tmp/test_display_control
 
@@ -51,7 +50,7 @@ jobs:
         run: |
           cc -std=c99 -Wall -Wextra -Werror \
             tests/test_button_input.c \
-            Wordclock_geaendert/button_input.c \
+            button_input.c \
             -o /tmp/test_button_input
           /tmp/test_button_input
 
@@ -61,7 +60,6 @@ jobs:
           sudo apt-get install -y gcc-avr avr-libc binutils-avr make
 
       - name: Build firmware
-        working-directory: Wordclock_geaendert/default
         run: |
           make clean
           make
@@ -71,6 +69,6 @@ jobs:
         with:
           name: wordclock-atmega8
           path: |
-            Wordclock_geaendert/default/main.hex
-            Wordclock_geaendert/default/main.eep
+            main.hex
+            main.eep
           if-no-files-found: error

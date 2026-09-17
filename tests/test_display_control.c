@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "../Wordclock_geaendert/display_control.h"
+#include "../display_control.h"
 
 static clock_state_t make_clock(uint8_t hour, uint8_t minute)
 {
