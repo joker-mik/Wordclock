@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "../Wordclock_geaendert/menu.h"
 
@@ -52,7 +53,11 @@ static void test_main_menu_navigation(void)
     assert(menu.editing == 0U);
 
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(menu.item == MENU_ITEM_ES_IST);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(menu.item == MENU_ITEM_DATE);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
+    assert(menu.item == MENU_ITEM_ES_IST);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
     assert(menu.item == MENU_ITEM_TIME);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
@@ -187,7 +192,8 @@ static void test_single_value_items(void)
     assert(s.word_mode == WORD_MODE_OST);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
     assert(s.word_mode == WORD_MODE_RANDOM);
-    assert(menu_region_label(WORD_MODE_OST)[0] == 'O');
+    assert(strncmp(menu_region_label(WORD_MODE_OST), "OST", 3U) == 0);
+    assert(strncmp(menu_region_label(WORD_MODE_SCHWAB), "SCH", 3U) == 0);
 
     menu.editing = 0U;
     enter_item(&menu, &c, &s, MENU_ITEM_LED_TEST);
