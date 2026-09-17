@@ -6,6 +6,8 @@
 #define CONFIG_VERSION 3U
 #define CONFIG_CAL_MIN_PPM (-999)
 #define CONFIG_CAL_MAX_PPM 999
+#define CONFIG_UHR_MASK 0x03U
+#define CONFIG_WORD_SHIFT 2U
 
 typedef struct
 {
@@ -24,7 +26,6 @@ typedef struct
 } config_record_t;
 
 static config_record_t EEMEM eeprom_config;
-static uint8_t EEMEM eeprom_word_mode;
 
 static uint8_t config_checksum(const config_record_t *record)
 {
@@ -42,7 +43,9 @@ static uint8_t config_record_valid(const config_record_t *record)
     if (record->magic != CONFIG_MAGIC || record->version != CONFIG_VERSION)
         return 0U;
     if (record->dst_enabled > 1U || record->es_ist_enabled > 1U ||
-        record->uhr_mode >= (uint8_t)UHR_MODE_COUNT || record->night_enabled > 1U)
+        (record->uhr_mode & CONFIG_UHR_MASK) >= (uint8_t)UHR_MODE_COUNT ||
+        (record->uhr_mode >> CONFIG_WORD_SHIFT) >= (uint8_t)WORD_MODE_COUNT ||
+        record->night_enabled > 1U)
         return 0U;
     if (record->correction_ppm < CONFIG_CAL_MIN_PPM ||
         record->correction_ppm > CONFIG_CAL_MAX_PPM)
@@ -62,7 +65,7 @@ static void config_record_from_state(config_record_t *record,
     record->dst_enabled = clock->dst_enabled ? 1U : 0U;
     record->correction_ppm = clock->correction_ppm;
     record->es_ist_enabled = settings->es_ist_enabled ? 1U : 0U;
-    record->uhr_mode = settings->uhr_mode;
+    record->uhr_mode = (uint8_t)(settings->uhr_mode | (settings->word_mode << CONFIG_WORD_SHIFT));
     record->night_enabled = settings->night_enabled ? 1U : 0U;
     record->night_off_hour = settings->night_off_hour;
     record->night_off_minute = settings->night_off_minute;
@@ -96,14 +99,12 @@ uint8_t config_eeprom_save(const clock_state_t *clock, const wordclock_settings_
 
     config_record_from_state(&record, clock, settings);
     eeprom_update_block(&record, &eeprom_config, sizeof(record));
-    eeprom_update_byte(&eeprom_word_mode, settings->word_mode);
     return 1U;
 }
 
 uint8_t config_eeprom_load(clock_state_t *clock, wordclock_settings_t *settings)
 {
     config_record_t record;
-    uint8_t word_mode;
 
     eeprom_read_block(&record, &eeprom_config, sizeof(record));
 
@@ -120,9 +121,8 @@ uint8_t config_eeprom_load(clock_state_t *clock, wordclock_settings_t *settings)
     clock->correction_accumulator = 0L;
 
     settings->es_ist_enabled = record.es_ist_enabled;
-    settings->uhr_mode = record.uhr_mode;
-    word_mode = eeprom_read_byte(&eeprom_word_mode);
-    settings->word_mode = (word_mode < (uint8_t)WORD_MODE_COUNT) ? word_mode : (uint8_t)CONFIG_DEFAULT_WORD_MODE;
+    settings->uhr_mode = (uint8_t)(record.uhr_mode & CONFIG_UHR_MASK);
+    settings->word_mode = (uint8_t)(record.uhr_mode >> CONFIG_WORD_SHIFT);
     settings->night_enabled = record.night_enabled;
     settings->night_off_hour = record.night_off_hour;
     settings->night_off_minute = record.night_off_minute;
