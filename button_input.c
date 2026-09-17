@@ -39,28 +39,29 @@ static uint8_t debounce_update(button_debounce_t *button, uint8_t pressed,
     return button->stable;
 }
 
-static uint8_t repeat_due(uint8_t stable, uint8_t changed, uint8_t *hold_ticks)
+static uint8_t repeat_due(uint8_t stable, uint8_t changed, uint8_t *ticks)
 {
     if (changed)
     {
-        *hold_ticks = 0U;
+        *ticks = stable ? BUTTON_REPEAT_DELAY_TICKS : 0U;
         return 0U;
     }
 
     if (!stable)
     {
-        *hold_ticks = 0U;
+        *ticks = 0U;
         return 0U;
     }
 
-    if (*hold_ticks < 0xFFU)
-        (*hold_ticks)++;
+    if (*ticks > 0U)
+    {
+        (*ticks)--;
+        if (*ticks > 0U)
+            return 0U;
+    }
 
-    if (*hold_ticks < BUTTON_REPEAT_DELAY_TICKS)
-        return 0U;
-
-    return (uint8_t)((uint8_t)(*hold_ticks - BUTTON_REPEAT_DELAY_TICKS) %
-                     BUTTON_REPEAT_INTERVAL_TICKS == 0U);
+    *ticks = BUTTON_REPEAT_INTERVAL_TICKS;
+    return 1U;
 }
 
 void button_input_init(button_input_t *buttons,
