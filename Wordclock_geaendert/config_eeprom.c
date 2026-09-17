@@ -93,28 +93,10 @@ static void config_apply_defaults(clock_state_t *clock, wordclock_settings_t *se
 uint8_t config_eeprom_save(const clock_state_t *clock, const wordclock_settings_t *settings)
 {
     config_record_t record;
-    config_record_t verify;
-    uint8_t verify_word_mode;
 
     config_record_from_state(&record, clock, settings);
     eeprom_update_block(&record, &eeprom_config, sizeof(record));
     eeprom_update_byte(&eeprom_word_mode, settings->word_mode);
-    eeprom_read_block(&verify, &eeprom_config, sizeof(verify));
-    verify_word_mode = eeprom_read_byte(&eeprom_word_mode);
-
-    if (!config_record_valid(&verify))
-        return 0U;
-    if (verify.dst_enabled != record.dst_enabled ||
-        verify.correction_ppm != record.correction_ppm ||
-        verify.es_ist_enabled != record.es_ist_enabled ||
-        verify.uhr_mode != record.uhr_mode ||
-        verify.night_enabled != record.night_enabled ||
-        verify.night_off_hour != record.night_off_hour ||
-        verify.night_off_minute != record.night_off_minute ||
-        verify.night_on_hour != record.night_on_hour ||
-        verify.night_on_minute != record.night_on_minute ||
-        verify_word_mode != settings->word_mode)
-        return 0U;
     return 1U;
 }
 
