@@ -86,6 +86,13 @@ static void adjust_current(menu_state_t *menu, clock_state_t *clock,
                 settings->uhr_mode = (settings->uhr_mode == 0U) ? (uint8_t)(UHR_MODE_COUNT - 1U) : (uint8_t)(settings->uhr_mode - 1U);
             break;
 
+        case MENU_ITEM_REGION:
+            if (direction > 0)
+                settings->word_mode = (uint8_t)((settings->word_mode + 1U) % (uint8_t)WORD_MODE_COUNT);
+            else
+                settings->word_mode = (settings->word_mode == 0U) ? (uint8_t)(WORD_MODE_COUNT - 1U) : (uint8_t)(settings->word_mode - 1U);
+            break;
+
         case MENU_ITEM_NIGHT:
             if (menu->field == 0U)
                 settings->night_enabled = (uint8_t)!settings->night_enabled;
@@ -194,11 +201,22 @@ const char *menu_item_label(menu_item_t item)
 {
     static const char * const labels[MENU_ITEM_COUNT] =
     {
-        "ZEI", "DAT", "DST", "CAL", "ES", "UHR", "NGT", "DEM", "LED"
+        "ZEI", "DAT", "DST", "CAL", "ES", "UHR", "REG", "NGT", "DEM", "LED"
     };
 
     if ((uint8_t)item >= (uint8_t)MENU_ITEM_COUNT) return "?";
     return labels[item];
+}
+
+const char *menu_region_label(uint8_t word_mode)
+{
+    static const char * const labels[WORD_MODE_COUNT] =
+    {
+        "OSS", "WES", "RUH", "SCH", "ZUF"
+    };
+
+    if (word_mode >= (uint8_t)WORD_MODE_COUNT) return "OSS";
+    return labels[word_mode];
 }
 
 int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
@@ -218,6 +236,7 @@ int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
         case MENU_ITEM_CAL: return clock->correction_ppm;
         case MENU_ITEM_ES_IST: return (int16_t)settings->es_ist_enabled;
         case MENU_ITEM_UHR: return (int16_t)settings->uhr_mode;
+        case MENU_ITEM_REGION: return (int16_t)settings->word_mode;
         case MENU_ITEM_NIGHT:
             if (menu->field == 0U) return (int16_t)settings->night_enabled;
             if (menu->field == 2U) return (int16_t)settings->night_off_hour;
