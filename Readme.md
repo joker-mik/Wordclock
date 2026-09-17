@@ -17,6 +17,7 @@ Implementiert und auf `main` integriert sind unter anderem:
 - langer `OK`-Druck öffnet das Einstellmenü
 - vier Minuten-LEDs für Restminuten 1 bis 4
 - regionale Wortzeitmodi `OST`, `WES`, `RUH`, `SCH`, `ZUF`
+- `ZWANZIG` für die Rhein-Ruhr-Sprechweise bei :20 und :40
 - `ES IST` ein-/ausschaltbar
 - drei `UHR`-Modi
 - Nachtabschaltung
@@ -29,13 +30,13 @@ Implementiert und auf `main` integriert sind unter anderem:
 Der aktuelle geprüfte AVR-Build des Root-Aufbaus benötigt:
 
 ```text
-Program: 8152 / 8192 Byte
-Reserve:   40 Byte
+Program: 5906 / 8192 Byte
+Reserve: 2286 Byte
 Data:     260 / 1024 Byte
 EEPROM:    14 Byte
 ```
 
-Der Flash des ATmega8 ist damit fast vollständig belegt. Neue Funktionen sollten deshalb immer gegen die tatsächliche Buildgröße geprüft werden.
+Der Flash des ATmega8 besitzt damit wieder deutliche Reserve. Die Wortmasken werden kompakt über eine gemeinsame `set_word()`-Routine gesetzt, statt jedes Wort als Folge einzelner Spaltenoperationen zu expandieren. Neue Funktionen sollten trotzdem immer gegen die tatsächliche Buildgröße geprüft werden.
 
 ---
 
@@ -214,16 +215,20 @@ minute_leds  = minute % 5
 
 Beispiele:
 
-| Uhrzeit | Wortanzeige | Minuten-LEDs |
-|---|---|---:|
-| 05:54 | ZEHN VOR SECHS | 4 |
-| 05:55 | FÜNF VOR SECHS | 0 |
-| 05:59 | FÜNF VOR SECHS | 4 |
-| 06:00 | SECHS UHR | 0 |
-| 06:03 | SECHS UHR | 3 |
-| 06:05 | FÜNF NACH SECHS | 0 |
+| Uhrzeit | Modus | Wortanzeige | Minuten-LEDs |
+|---|---|---|---:|
+| 05:54 | `OST` | ZEHN VOR SECHS | 4 |
+| 05:55 | `OST` | FÜNF VOR SECHS | 0 |
+| 05:59 | `OST` | FÜNF VOR SECHS | 4 |
+| 06:00 | `OST` | SECHS UHR | 0 |
+| 06:03 | `OST` | SECHS UHR | 3 |
+| 06:05 | `OST` | FÜNF NACH SECHS | 0 |
+| 01:20 | `RUH` | ZWANZIG NACH EINS | 0 |
+| 01:40 | `RUH` | ZWANZIG VOR ZWEI | 0 |
 
-Die Frontplatte besitzt kein Wort `ZWANZIG`. Die :20- und :40-Formulierungen werden deshalb mit vorhandenen Wörtern gebildet, zum Beispiel `ZEHN VOR HALB` beziehungsweise `ZEHN NACH HALB`.
+Die Frontplatte besitzt das Wort `ZWANZIG`: In der zweiten Zeile steht nach `ZEHN` direkt `ZWANZIG`. Das zugehörige Layout liegt unter `Layout/UHR.pdf`.
+
+Im Rhein-Ruhr-Modus wird dieses Wort deshalb für die regionaltypischen Formulierungen bei :20 und :40 verwendet. In den anderen Regionalmodi bleiben die jeweils vorgesehenen Formulierungen erhalten, beispielsweise `ZEHN VOR HALB ZWEI` beziehungsweise `ZEHN NACH HALB ZWEI` im West-/Schwaben-Grundschema.
 
 ### EIN / EINS
 
@@ -238,15 +243,24 @@ Die Sonderform ist explizit berücksichtigt:
 
 ## 6. Regionalmodi
 
-Der Menüpunkt `REG` bietet fünf Modi:
+Der Menüpunkt `REG` bietet fünf Modi. Die Sprachkonzepte orientieren sich an den gebräuchlichen deutschen Word-Clock-Varianten, unter anderem an der Übersicht auf Mikrocontroller.net: <https://www.mikrocontroller.net/articles/Word_Clock>.
 
 | Label | Modus | Verhalten |
 |---|---|---|
 | `OST` | Ostdeutsche Sprechweise | bei :15 `VIERTEL` zur nächsten Stunde, bei :45 `DREIVIERTEL` |
-| `WES` | West | bei :15 `VIERTEL NACH`, bei :45 `VIERTEL VOR` |
-| `RUH` | Ruhr | derzeit gleiche :15/:45-Grundlogik wie `WES` |
-| `SCH` | Schwaben | derzeit gleiche :15/:45-Grundlogik wie `WES` |
+| `WES` | West | bei :15 `VIERTEL NACH`, bei :45 `VIERTEL VOR`; :20/:40 über `ZEHN VOR/NACH HALB` |
+| `RUH` | Rhein-Ruhr | wie West bei :15/:45; zusätzlich :20 `ZWANZIG NACH` zur aktuellen Stunde und :40 `ZWANZIG VOR` zur nächsten Stunde |
+| `SCH` | Schwaben | aktuell gleiche :15/:45- und :20/:40-Grundlogik wie `WES` |
 | `ZUF` | Zufall | wählt deterministisch zwischen den vier Regionalmodi |
+
+Beispiele für `RUH`:
+
+```text
+01:15 → VIERTEL NACH EINS
+01:20 → ZWANZIG NACH EINS
+01:40 → ZWANZIG VOR ZWEI
+01:45 → VIERTEL VOR ZWEI
+```
 
 `ZUF` verwendet keine echte Zufallsquelle. Die Auswahl wird aus Stunde, Fünf-Minuten-Block und Kalendertag gebildet und ist damit reproduzierbar.
 
@@ -437,6 +451,8 @@ Die Matrix besteht aus 12 Spalten und 10 Zeilen.
 
 Ein neues Bild wird zunächst in `render[12]` aufgebaut. `publish_render()` kopiert es in einem kurzen interruptgeschützten Abschnitt in den Frontbuffer `led[12]`. Die Multiplex-ISR sieht dadurch keine halb aktualisierten 16-Bit-Spaltenwerte.
 
+Wörter der Frontplatte werden über die gemeinsame Funktion `set_word(start, length, row_mask)` in `render[]` eingetragen. Dadurch werden die Wortpositionen kompakt beschrieben und der Flashbedarf bleibt deutlich kleiner als bei vollständig expandierten Makros für jede einzelne LED-Spalte.
+
 Timer1 übernimmt das schnelle Matrix-Multiplexing. Timer2 läuft asynchron am 32,768-kHz-Uhrenquarz und liefert den Sekundentakt.
 
 ---
@@ -466,7 +482,7 @@ Wordclock/
 │   ├── test_display_control.c
 │   └── test_button_input.c
 │
-├── Layout/                    Frontplatten- und Layoutdateien
+├── Layout/                    Frontplatten- und Layoutdateien, u. a. UHR.pdf
 ├── Archiv/                    historische Wordclock-Versionen und Altdateien
 │
 └── .github/
@@ -519,11 +535,11 @@ Fünf Host-Testgruppen laufen auf jedem CI-Build:
 4. Displaysteuerung
 5. Tasterauswertung
 
-Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi, Menü-Wraparound, Nachtmodus und Tasterereignisse.
+Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi einschließlich Rhein-Ruhr-`:20`/`:40`, Menü-Wraparound, Nachtmodus und Tasterereignisse.
 
 Anschließend baut GitHub Actions die AVR-Firmware für `atmega8`. Bei Erfolg werden `main.hex` und `main.eep` als Artefakt `wordclock-atmega8` bereitgestellt.
 
-Der Root-Aufbau wurde nach der Umstrukturierung vollständig durch GitHub Actions geprüft: alle fünf Host-Testgruppen, AVR-Build und Artefakt-Upload waren erfolgreich.
+Der aktuelle Root-Aufbau wurde vollständig durch GitHub Actions geprüft: alle fünf Host-Testgruppen, AVR-Build und Artefakt-Upload waren erfolgreich. Der dabei gemessene Programmverbrauch beträgt 5906 Byte Flash bei 260 Byte RAM.
 
 ---
 
@@ -556,7 +572,8 @@ Die Uhr wird per USBasp programmiert. EEPROM, Fuses und Lockbits sollten bei ein
 ## 20. Repository-Workflow
 
 - `main` enthält die aktuelle Wordclock-V2-Firmware.
-- Pull Request `#1` wurde in `main` integriert und ist geschlossen.
+- Pull Request `#1` integrierte die V2-Struktur in `main`.
+- Pull Request `#2` ergänzte die Rhein-Ruhr-`ZWANZIG`-Logik und die speichersparende Wortdarstellung.
 - Die aktive Firmware liegt direkt im Repository-Hauptverzeichnis.
 - Historische Versionen und nicht mehr aktive Projektdateien liegen unter `Archiv/`.
 - Frontplatten- und Layoutdateien liegen unter `Layout/`.
@@ -572,6 +589,7 @@ Softwareseitig sind die wesentlichen V2-Funktionen integriert. Auf der realen Uh
 - Verdrahtung und Helligkeit der vier Minuten-LEDs
 - USBasp-Programmierung mit LED 4 an `PB5/SCK`
 - alle Regionalmodi auf der echten Frontplatte
+- insbesondere `ZWANZIG NACH` bei :20 und `ZWANZIG VOR` bei :40 im `RUH`-Modus
 - Menülesbarkeit und 3×5-Schrift auf der realen Matrix
 - Nachtmodus und LED-Test auf der Hardware
 - Langzeit-Gangabweichung mit dem aktuellen `+61 ppm`-Default
