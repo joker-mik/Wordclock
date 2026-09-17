@@ -199,13 +199,13 @@ uint8_t menu_take_save_request(menu_state_t *menu)
 
 const char *menu_item_label(menu_item_t item)
 {
-    static const char labels[] = "ZEIDATDSTCALES\0UHRREGNGTDEMLED";
+    static const char labels[] = "ZEIES\0DATDSTCALUHRREGNGTDEMLED";
     return labels + ((uint8_t)item * 3U);
 }
 
 const char *menu_region_label(uint8_t word_mode)
 {
-    static const char labels[] = "OSTWESRUHSHWZUF";
+    static const char labels[] = "OSTWESRUHSCHZUF";
     return labels + (word_mode * 3U);
 }
 
