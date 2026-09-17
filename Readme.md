@@ -1,12 +1,12 @@
 # Wordclock V2 – Bedienung, Hardware und Architektur
 
-Diese Datei beschreibt den aktuellen Entwicklungsstand der Wordclock-V2-Firmware im Branch `feature/wordclock-v2`.
+Diese Datei beschreibt den aktuellen Stand der Wordclock-V2-Firmware auf `main`. Die aktive Firmware liegt direkt im Hauptverzeichnis des Repositories; historische Versionen und ältere Projektdateien befinden sich unter `Archiv/`.
 
 Die Firmware läuft auf einem ATmega8 mit 8 MHz, nutzt die vorhandene 12×10-LED-Matrix und einen externen 32,768-kHz-Uhrenquarz an Timer2. Die V2 trennt Zeit-/Kalenderlogik, Wortdarstellung, Menü, Tasterauswertung, Displaysteuerung und EEPROM-Konfiguration in eigene Module.
 
 ## 1. Aktueller Stand
 
-Implementiert und im aktuellen Branch integriert sind unter anderem:
+Implementiert und auf `main` integriert sind unter anderem:
 
 - interne 24-Stunden-Uhr mit Sekunden
 - Kalender 2000 bis 2099 inklusive Schaltjahren
@@ -26,7 +26,7 @@ Implementiert und im aktuellen Branch integriert sind unter anderem:
 - EEPROM-Persistenz für dauerhafte Einstellungen
 - automatisierte Host-Tests und AVR-Build über GitHub Actions
 
-Der letzte geprüfte AVR-Build vor dieser Dokumentationsänderung benötigt:
+Der aktuelle geprüfte AVR-Build des Root-Aufbaus benötigt:
 
 ```text
 Program: 8152 / 8192 Byte
@@ -93,7 +93,7 @@ GPIO ── 1 kΩ ──|>|── GND
                 LED
 ```
 
-Die Firmware schaltet die Minuten-LEDs aktiv-high: GPIO `HIGH` bedeutet LED an.
+Die Firmware schaltet die Minuten-LEDs active-high: GPIO `HIGH` bedeutet LED an.
 
 Besonders bei LED 4 an `PB5/SCK` ist der empfohlene Wert von **1 kΩ** sinnvoll, um die ISP-/USBasp-Leitung möglichst wenig zu belasten. Während des Programmierens kann diese LED kurz flackern.
 
@@ -443,22 +443,21 @@ Timer1 übernimmt das schnelle Matrix-Multiplexing. Timer2 läuft asynchron am 3
 
 ## 17. Projektbaum
 
-Die für V2 relevanten Dateien sind so aufgeteilt:
+Die aktive V2-Firmware liegt direkt im Repository-Hauptverzeichnis:
 
 ```text
 Wordclock/
-├── WORDCLOCK_V2.md
-├── Wordclock_geaendert/
-│   ├── main.c                 AVR-Integration, Pins, ISR, Rendering
-│   ├── wordclock_logic.c/.h   Wortzeit und Regionalmodi
-│   ├── clock_core.c/.h        Uhr, Kalender, DST, ppm-Korrektur
-│   ├── menu.c/.h              Menüzustandsmaschine
-│   ├── button_input.c/.h      Entprellung und Kurz-/Langdruck
-│   ├── display_control.c/.h   Nachtmodus, Demo, UHR-Sichtbarkeit
-│   ├── config_eeprom.c/.h     Defaults und EEPROM-Persistenz
-│   ├── wordclock_settings.h   gemeinsame Einstellungs-Enums
-│   └── default/
-│       └── Makefile           AVR-Build für ATmega8
+├── Readme.md
+├── Makefile                   AVR-Build für ATmega8
+├── main.c                     AVR-Integration, Pins, ISR, Rendering
+├── wordclock_logic.c/.h       Wortzeit und Regionalmodi
+├── clock_core.c/.h            Uhr, Kalender, DST, ppm-Korrektur
+├── menu.c/.h                  Menüzustandsmaschine
+├── button_input.c/.h          Entprellung und Kurz-/Langdruck
+├── display_control.c/.h       Nachtmodus, Demo, UHR-Sichtbarkeit
+├── config_eeprom.c/.h         Defaults und EEPROM-Persistenz
+├── wordclock_settings.h       gemeinsame Einstellungs-Enums
+├── std_c.h                    gemeinsame Basistypen
 │
 ├── tests/
 │   ├── test_wordclock_logic.c
@@ -466,6 +465,9 @@ Wordclock/
 │   ├── test_menu.c
 │   ├── test_display_control.c
 │   └── test_button_input.c
+│
+├── Layout/                    Frontplatten- und Layoutdateien
+├── Archiv/                    historische Wordclock-Versionen und Altdateien
 │
 └── .github/
     └── workflows/
@@ -521,16 +523,24 @@ Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrek
 
 Anschließend baut GitHub Actions die AVR-Firmware für `atmega8`. Bei Erfolg werden `main.hex` und `main.eep` als Artefakt `wordclock-atmega8` bereitgestellt.
 
+Der Root-Aufbau wurde nach der Umstrukturierung vollständig durch GitHub Actions geprüft: alle fünf Host-Testgruppen, AVR-Build und Artefakt-Upload waren erfolgreich.
+
 ---
 
 ## 19. Lokaler Build und Flashen
 
-AVR-Build:
+Der Build wird direkt im Repository-Hauptverzeichnis ausgeführt:
 
 ```sh
-cd Wordclock_geaendert/default
 make clean
 make
+```
+
+Dabei entstehen unter anderem:
+
+```text
+main.hex
+main.eep
 ```
 
 Für die normale Aktualisierung der Uhr wird nur das Flash-HEX benötigt:
@@ -545,11 +555,13 @@ Die Uhr wird per USBasp programmiert. EEPROM, Fuses und Lockbits sollten bei ein
 
 ## 20. Repository-Workflow
 
-- `main` – bisherige stabile Ausgangsversion
-- `feature/wordclock-v2` – aktuelle V2-Entwicklung
-- Pull Request `#1` bleibt bis zum Hardwareabgleich als Draft geöffnet
+- `main` enthält die aktuelle Wordclock-V2-Firmware.
+- Pull Request `#1` wurde in `main` integriert und ist geschlossen.
+- Die aktive Firmware liegt direkt im Repository-Hauptverzeichnis.
+- Historische Versionen und nicht mehr aktive Projektdateien liegen unter `Archiv/`.
+- Frontplatten- und Layoutdateien liegen unter `Layout/`.
 
-Generierte Dateien wie `.o`, `.elf`, `.hex`, `.eep` und `.d` werden nicht als normale Quellartefakte versioniert. Die fertigen HEX-/EEP-Dateien kommen aus GitHub Actions.
+Generierte Dateien wie `.o`, `.elf`, `.hex`, `.eep` und `.d` werden nicht als normale Quellartefakte versioniert. Die fertigen HEX-/EEP-Dateien kommen aus GitHub Actions oder entstehen beim lokalen Build.
 
 ---
 
