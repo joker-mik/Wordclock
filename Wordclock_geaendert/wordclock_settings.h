@@ -5,9 +5,9 @@
 
 typedef enum
 {
-    UHR_MODE_ALWAYS = 0,
-    UHR_MODE_EXACT = 1,
-    UHR_MODE_OFF = 2,
+    UHR_MODE_OFF = 0,
+    UHR_MODE_ALWAYS = 1,
+    UHR_MODE_EXACT = 2,
     UHR_MODE_COUNT
 } uhr_mode_t;
 
