@@ -31,7 +31,6 @@
 #define BUTTON_PLUS     (!(PIND & (1<<2)))
 
 #define MENU_TIMEOUT_SECONDS 30U
-#define MENU_LABEL_SECONDS    1U
 
 #define CLEAR_ALL            render[0]=0; render[1]=0; render[2]=0; render[3]=0; render[4]=0; render[5]=0; render[6]=0; render[7]=0; render[8]=0; render[9]=0; render[10]=0; render[11]=0
 #define WORD_ES_IST           render[0]|=1; render[1]|=1; render[3]|=1; render[4]|=1; render[5]|=1
@@ -84,9 +83,7 @@ static menu_state_t menu_state;
 static button_input_t button_state;
 static uint16 demo_minute;
 static uint8 startup_seconds;
-static uint8 seconds_display_seconds;
 static uint8 menu_idle_seconds;
-static uint8 menu_label_seconds;
 static uint8 led_test_step;
 
 static void publish_render(void)
@@ -135,7 +132,7 @@ static uint16 small_glyph(char c)
 {
     switch (c)
     {
-        case 'A': return 0x7D7FU; /* 11111,00101,11111 */
+        case 'A': return 0x7D7FU;
         case 'C': return 0x447CU;
         case 'D': return 0x5D5FU;
         case 'E': return 0x497FU;
@@ -291,19 +288,12 @@ static void draw_time(void)
 
     if (menu_state.active)
     {
-        if (menu_label_seconds > 0U)
+        if (!menu_state.editing)
             draw_menu_label();
         else if (menu_state.item == MENU_ITEM_LED_TEST && settings.led_test_mode != LED_TEST_OFF)
             draw_led_test();
         else
             draw_menu_value();
-        publish_render();
-        return;
-    }
-
-    if (seconds_display_seconds > 0U)
-    {
-        draw_two_digits(clock_state.second);
         publish_render();
         return;
     }
@@ -362,6 +352,7 @@ static void save_if_requested(void)
 static void handle_button_event(button_event_t event)
 {
     uint8 old_demo = settings.demo_enabled;
+    uint8 old_editing = menu_state.editing;
     menu_item_t old_item = menu_state.item;
 
     if (event == BUTTON_EVENT_NONE)
@@ -372,14 +363,12 @@ static void handle_button_event(button_event_t event)
 
     if (!menu_state.active)
     {
-        if (event == BUTTON_EVENT_OK_SHORT)
-            seconds_display_seconds = 3U;
-        else if (event == BUTTON_EVENT_OK_LONG)
+        if (event == BUTTON_EVENT_OK_LONG)
         {
             menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_LONG_OK);
             menu_idle_seconds = 0U;
-            menu_label_seconds = MENU_LABEL_SECONDS;
         }
+        /* Short OK intentionally has no function in normal operation. */
     }
     else
     {
@@ -387,29 +376,27 @@ static void handle_button_event(button_event_t event)
         {
             case BUTTON_EVENT_MINUS:
                 menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_MINUS);
-                menu_label_seconds = 0U;
                 break;
             case BUTTON_EVENT_PLUS:
                 menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_PLUS);
-                menu_label_seconds = 0U;
                 break;
             case BUTTON_EVENT_OK_SHORT:
                 menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_OK);
-                menu_label_seconds = MENU_LABEL_SECONDS;
-                if (old_item == MENU_ITEM_LED_TEST)
+                if (old_editing && old_item == MENU_ITEM_LED_TEST)
                     settings.led_test_mode = LED_TEST_OFF;
                 break;
             case BUTTON_EVENT_OK_LONG:
                 settings.led_test_mode = LED_TEST_OFF;
                 menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_LONG_OK);
-                menu_label_seconds = 0U;
                 break;
             default:
                 break;
         }
     }
 
-    if (menu_state.item == MENU_ITEM_LED_TEST && old_item == MENU_ITEM_LED_TEST)
+    if (menu_state.editing && menu_state.item == MENU_ITEM_LED_TEST &&
+        (old_item != MENU_ITEM_LED_TEST || !old_editing ||
+         event == BUTTON_EVENT_PLUS || event == BUTTON_EVENT_MINUS))
         led_test_step = 0U;
 
     if (!old_demo && settings.demo_enabled)
@@ -443,9 +430,7 @@ int main(void)
     button_input_init(&button_state, BUTTON_MINUS, BUTTON_OK, BUTTON_PLUS);
 
     startup_seconds = 3U;
-    seconds_display_seconds = 0U;
     menu_idle_seconds = 0U;
-    menu_label_seconds = 0U;
     led_test_step = 0U;
     demo_minute = display_demo_start_minute(&clock_state);
     draw_time();
@@ -467,9 +452,7 @@ int main(void)
                 startup_seconds--;
             else if (menu_state.active)
             {
-                if (menu_label_seconds > 0U)
-                    menu_label_seconds--;
-                if (menu_state.item == MENU_ITEM_LED_TEST &&
+                if (menu_state.editing && menu_state.item == MENU_ITEM_LED_TEST &&
                     settings.led_test_mode != LED_TEST_OFF)
                     led_test_step++;
                 if (menu_idle_seconds < MENU_TIMEOUT_SECONDS)
@@ -478,12 +461,9 @@ int main(void)
                 {
                     settings.led_test_mode = LED_TEST_OFF;
                     menu_exit_and_save(&menu_state);
-                    menu_label_seconds = 0U;
                     save_if_requested();
                 }
             }
-            else if (seconds_display_seconds > 0U)
-                seconds_display_seconds--;
             else if (settings.demo_enabled)
                 demo_minute = display_demo_advance(demo_minute);
 
