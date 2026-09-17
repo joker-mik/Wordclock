@@ -116,6 +116,7 @@ static void adjust_value(menu_item_t item, clock_state_t *clock,
 void menu_init(menu_state_t *menu)
 {
     menu->active = 0U;
+    menu->editing = 0U;
     menu->save_requested = 0U;
     menu->item = MENU_ITEM_HOUR;
 }
@@ -123,6 +124,7 @@ void menu_init(menu_state_t *menu)
 void menu_exit_and_save(menu_state_t *menu)
 {
     menu->active = 0U;
+    menu->editing = 0U;
     menu->save_requested = 1U;
 }
 
@@ -134,6 +136,7 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock,
         if (event == MENU_EVENT_LONG_OK)
         {
             menu->active = 1U;
+            menu->editing = 0U;
             menu->save_requested = 0U;
             menu->item = MENU_ITEM_HOUR;
         }
@@ -146,9 +149,31 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock,
         return;
     }
 
+    if (!menu->editing)
+    {
+        if (event == MENU_EVENT_OK)
+        {
+            menu->editing = 1U;
+            return;
+        }
+        if (event == MENU_EVENT_PLUS)
+        {
+            menu->item = (menu_item_t)(((uint8_t)menu->item + 1U) % (uint8_t)MENU_ITEM_COUNT);
+            return;
+        }
+        if (event == MENU_EVENT_MINUS)
+        {
+            menu->item = (menu->item == MENU_ITEM_HOUR) ?
+                (menu_item_t)(MENU_ITEM_COUNT - 1) :
+                (menu_item_t)((uint8_t)menu->item - 1U);
+            return;
+        }
+        return;
+    }
+
     if (event == MENU_EVENT_OK)
     {
-        menu->item = (menu_item_t)(((uint8_t)menu->item + 1U) % (uint8_t)MENU_ITEM_COUNT);
+        menu->editing = 0U;
         return;
     }
 
