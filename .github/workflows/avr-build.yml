@@ -47,6 +47,14 @@ jobs:
             -o /tmp/test_display_control
           /tmp/test_display_control
 
+      - name: Run button input tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_button_input.c \
+            Wordclock_geaendert/button_input.c \
+            -o /tmp/test_button_input
+          /tmp/test_button_input
+
       - name: Install AVR toolchain
         run: |
           sudo apt-get update
