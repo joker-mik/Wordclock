@@ -3,7 +3,7 @@
 #include <avr/eeprom.h>
 
 #define CONFIG_MAGIC 0x5743U
-#define CONFIG_VERSION 3U
+#define CONFIG_VERSION 4U
 #define CONFIG_CAL_MIN_PPM (-999)
 #define CONFIG_CAL_MAX_PPM 999
 
@@ -15,6 +15,7 @@ typedef struct
     int16_t correction_ppm;
     uint8_t es_ist_enabled;
     uint8_t uhr_mode;
+    uint8_t word_mode;
     uint8_t night_enabled;
     uint8_t night_off_hour;
     uint8_t night_off_minute;
@@ -41,7 +42,8 @@ static uint8_t config_record_valid(const config_record_t *record)
     if (record->magic != CONFIG_MAGIC || record->version != CONFIG_VERSION)
         return 0U;
     if (record->dst_enabled > 1U || record->es_ist_enabled > 1U ||
-        record->uhr_mode >= (uint8_t)UHR_MODE_COUNT || record->night_enabled > 1U)
+        record->uhr_mode >= (uint8_t)UHR_MODE_COUNT ||
+        record->word_mode >= (uint8_t)WORD_MODE_COUNT || record->night_enabled > 1U)
         return 0U;
     if (record->correction_ppm < CONFIG_CAL_MIN_PPM ||
         record->correction_ppm > CONFIG_CAL_MAX_PPM)
@@ -62,6 +64,7 @@ static void config_record_from_state(config_record_t *record,
     record->correction_ppm = clock->correction_ppm;
     record->es_ist_enabled = settings->es_ist_enabled ? 1U : 0U;
     record->uhr_mode = settings->uhr_mode;
+    record->word_mode = settings->word_mode;
     record->night_enabled = settings->night_enabled ? 1U : 0U;
     record->night_off_hour = settings->night_off_hour;
     record->night_off_minute = settings->night_off_minute;
@@ -79,6 +82,7 @@ static void config_apply_defaults(clock_state_t *clock, wordclock_settings_t *se
 
     settings->es_ist_enabled = CONFIG_DEFAULT_ES_IST_ENABLED;
     settings->uhr_mode = CONFIG_DEFAULT_UHR_MODE;
+    settings->word_mode = CONFIG_DEFAULT_WORD_MODE;
     settings->night_enabled = CONFIG_DEFAULT_NIGHT_ENABLED;
     settings->night_off_hour = CONFIG_DEFAULT_NIGHT_OFF_HOUR;
     settings->night_off_minute = CONFIG_DEFAULT_NIGHT_OFF_MINUTE;
@@ -103,6 +107,7 @@ uint8_t config_eeprom_save(const clock_state_t *clock, const wordclock_settings_
         verify.correction_ppm != record.correction_ppm ||
         verify.es_ist_enabled != record.es_ist_enabled ||
         verify.uhr_mode != record.uhr_mode ||
+        verify.word_mode != record.word_mode ||
         verify.night_enabled != record.night_enabled ||
         verify.night_off_hour != record.night_off_hour ||
         verify.night_off_minute != record.night_off_minute ||
@@ -132,6 +137,7 @@ uint8_t config_eeprom_load(clock_state_t *clock, wordclock_settings_t *settings)
 
     settings->es_ist_enabled = record.es_ist_enabled;
     settings->uhr_mode = record.uhr_mode;
+    settings->word_mode = record.word_mode;
     settings->night_enabled = record.night_enabled;
     settings->night_off_hour = record.night_off_hour;
     settings->night_off_minute = record.night_off_minute;
