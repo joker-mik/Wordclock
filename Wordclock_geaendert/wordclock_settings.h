@@ -13,9 +13,9 @@ typedef enum
 
 typedef enum
 {
-    WORD_MODE_WEST = 0,
+    WORD_MODE_OST = 0,
+    WORD_MODE_WEST,
     WORD_MODE_RUHR,
-    WORD_MODE_OST,
     WORD_MODE_SCHWAB,
     WORD_MODE_RANDOM,
     WORD_MODE_COUNT
