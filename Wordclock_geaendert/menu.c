@@ -199,7 +199,7 @@ uint8_t menu_take_save_request(menu_state_t *menu)
 
 const char *menu_item_label(menu_item_t item)
 {
-    static const char labels[] = "ZEIDATDSTCALES\0UHRREGNGTDEMLED";
+    static const char labels[] = "ZEIDATDSTCALES UHRREGNGTDEMLED";
     return labels + ((uint8_t)item * 3U);
 }
 
