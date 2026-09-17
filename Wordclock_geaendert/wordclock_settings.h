@@ -11,6 +11,17 @@ typedef enum
     UHR_MODE_COUNT
 } uhr_mode_t;
 
+typedef enum
+{
+    LED_TEST_OFF = 0,
+    LED_TEST_ALL,
+    LED_TEST_ROWS,
+    LED_TEST_COLUMNS,
+    LED_TEST_PIXELS,
+    LED_TEST_UHR,
+    LED_TEST_COUNT
+} led_test_mode_t;
+
 typedef struct
 {
     uint8_t es_ist_enabled;
@@ -20,7 +31,8 @@ typedef struct
     uint8_t night_off_minute;
     uint8_t night_on_hour;
     uint8_t night_on_minute;
-    uint8_t demo_enabled; /* runtime only; intentionally not stored in EEPROM */
+    uint8_t demo_enabled;   /* runtime only; intentionally not stored in EEPROM */
+    uint8_t led_test_mode;  /* runtime only; intentionally not stored in EEPROM */
 } wordclock_settings_t;
 
 #endif
