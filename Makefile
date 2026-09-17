@@ -12,7 +12,7 @@ SIZE = avr-size
 
 COMMON = -mmcu=$(MCU)
 CFLAGS = $(COMMON) -Wall -Wextra -Werror=implicit-function-declaration -Os -fsigned-char
-CFLAGS += -flto -ffunction-sections -fdata-sections -mcall-prologues -MMD -MP
+CFLAGS += -flto -ffunction-sections -fdata-sections -MMD -MP
 LDFLAGS = $(COMMON) -flto -Wl,--gc-sections -Wl,--relax
 
 HEX_FLASH_FLAGS = -R .eeprom
