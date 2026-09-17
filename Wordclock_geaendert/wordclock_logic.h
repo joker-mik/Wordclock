@@ -10,13 +10,11 @@ typedef enum
     WC_FIVE_AFTER,
     WC_TEN_AFTER,
     WC_QUARTER_AFTER,
-    WC_TWENTY_AFTER,
     WC_TEN_BEFORE_HALF,
     WC_FIVE_BEFORE_HALF,
     WC_HALF,
     WC_FIVE_AFTER_HALF,
     WC_TEN_AFTER_HALF,
-    WC_TWENTY_BEFORE,
     WC_QUARTER_BEFORE,
     WC_QUARTER_NEXT,
     WC_THREE_QUARTERS,
@@ -35,10 +33,10 @@ typedef struct
     uint8_t use_ein;
 } wordclock_view_t;
 
-/* Existing firmware API: keep the established OST wording. */
+/* Existing firmware API: keep the established eastern wording. */
 void wordclock_build_view(uint8_t hour, uint8_t minute, wordclock_view_t *view);
 
-/* Regional-mode engine for future menu integration. */
+/* Regional-mode engine used by the firmware menu. */
 void wordclock_build_view_mode(uint8_t hour, uint8_t minute, uint8_t mode,
                                uint8_t random_seed, wordclock_view_t *view);
 
