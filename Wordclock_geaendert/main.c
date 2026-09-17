@@ -254,38 +254,21 @@ static void draw_date_field(void)
 
 static void draw_night_field(void)
 {
-    if (menu_state.field == 0U)
+    switch (menu_state.field)
     {
-        draw_two_digits(settings.night_enabled ? 1U : 0U);
-    }
-    else if (menu_state.field == 1U)
-    {
-        draw_label_text("AUS");
-        draw_two_digits_at(1U, settings.night_off_hour);
-        draw_colon(11U);
-    }
-    else if (menu_state.field == 2U)
-    {
-        draw_colon(0U);
-        draw_two_digits_at(1U, settings.night_off_minute);
-    }
-    else if (menu_state.field == 3U)
-    {
-        draw_label_text("AN");
-        draw_two_digits_at(1U, settings.night_on_hour);
-        draw_colon(11U);
-    }
-    else
-    {
-        draw_colon(0U);
-        draw_two_digits_at(1U, settings.night_on_minute);
+        case 0: draw_two_digits(settings.night_enabled ? 1U : 0U); break;
+        case 1: draw_label_text("AUS"); break;
+        case 2: draw_two_digits_at(1U, settings.night_off_hour); draw_colon(11U); break;
+        case 3: draw_colon(0U); draw_two_digits_at(1U, settings.night_off_minute); break;
+        case 4: draw_label_text("AN"); break;
+        case 5: draw_two_digits_at(1U, settings.night_on_hour); draw_colon(11U); break;
+        default: draw_colon(0U); draw_two_digits_at(1U, settings.night_on_minute); break;
     }
 }
 
 static void draw_menu_value(void)
 {
     int16_t value;
-
     if (menu_state.item == MENU_ITEM_TIME) { draw_time_field(); return; }
     if (menu_state.item == MENU_ITEM_DATE) { draw_date_field(); return; }
     if (menu_state.item == MENU_ITEM_NIGHT) { draw_night_field(); return; }
