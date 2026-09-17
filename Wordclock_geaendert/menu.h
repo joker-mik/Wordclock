@@ -13,6 +13,7 @@ typedef enum
     MENU_ITEM_CAL,
     MENU_ITEM_ES_IST,
     MENU_ITEM_UHR,
+    MENU_ITEM_REGION,
     MENU_ITEM_NIGHT,
     MENU_ITEM_DEMO,
     MENU_ITEM_LED_TEST,
@@ -43,6 +44,7 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock,
 void menu_exit_and_save(menu_state_t *menu);
 uint8_t menu_take_save_request(menu_state_t *menu);
 const char *menu_item_label(menu_item_t item);
+const char *menu_region_label(uint8_t word_mode);
 int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
                         const wordclock_settings_t *settings);
 
