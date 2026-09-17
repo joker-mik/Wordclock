@@ -201,16 +201,12 @@ const char *menu_item_label(menu_item_t item)
 {
     static const char labels[] =
         "ZEI\0DAT\0DST\0CAL\0ES\0\0UHR\0REG\0NGT\0DEM\0LED\0";
-
-    if ((uint8_t)item >= (uint8_t)MENU_ITEM_COUNT) return "?";
     return labels + ((uint8_t)item * 4U);
 }
 
 const char *menu_region_label(uint8_t word_mode)
 {
     static const char labels[] = "OST\0WES\0RUH\0SHW\0ZUF\0";
-
-    if (word_mode >= (uint8_t)WORD_MODE_COUNT) word_mode = WORD_MODE_OST;
     return labels + (word_mode * 4U);
 }
 
