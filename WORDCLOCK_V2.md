@@ -74,6 +74,29 @@ Die LEDs werden kumulativ angesteuert:
 
 `PB5` ist gleichzeitig der ISP-SCK-Pin. Die LED-Beschaltung darf die Programmierung per USBasp deshalb nicht zu stark belasten.
 
+#### Vorwiderstände der Minuten-LEDs
+
+Für jede der vier Minuten-LEDs wird ein **eigener Vorwiderstand** verwendet. Für die im Schaltplan gezeigte Versorgung von ungefähr 4,5 V gilt folgende Empfehlung:
+
+| Widerstand | Verwendung |
+|---:|---|
+| **1 kΩ** | **empfohlen; ausreichend hell und geringe Belastung der AVR-Ausgänge** |
+| `680 Ω` | mögliche hellere Alternative |
+| `470 Ω` | nur verwenden, wenn die LEDs mit 680 Ω bzw. 1 kΩ zu dunkel sind |
+
+Die Standardbestückung soll daher aus **4 × 1 kΩ** bestehen.
+
+Anschluss pro LED:
+
+```text
+GPIO ── 1 kΩ ──|>|── GND
+                LED
+```
+
+Die Firmware schaltet die Minuten-LEDs aktiv-high: GPIO `HIGH` bedeutet LED an.
+
+Besonders bei LED 4 an `PB5/SCK` ist der empfohlene Wert von **1 kΩ** sinnvoll, um die ISP-/USBasp-Leitung möglichst wenig zu belasten. Während des Programmierens kann diese LED kurz flackern.
+
 ### Matrix / 4094
 
 | Funktion | GPIO |
