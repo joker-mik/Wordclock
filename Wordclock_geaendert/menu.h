@@ -39,6 +39,7 @@ typedef enum
 typedef struct
 {
     uint8_t active;
+    uint8_t editing;
     uint8_t save_requested;
     menu_item_t item;
 } menu_state_t;
