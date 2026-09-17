@@ -24,6 +24,7 @@ static void assert_mode_view(uint8_t hour, uint8_t minute, uint8_t mode,
                              wordclock_phrase_t phrase, uint8_t display_hour)
 {
     wordclock_view_t view;
+
     wordclock_build_view_mode(hour, minute, mode, 0U, &view);
     assert(view.phrase == phrase);
     assert(view.display_hour == display_hour);
@@ -78,7 +79,7 @@ static void test_all_minutes_have_valid_output(void)
 
             wordclock_build_view_mode(hour, minute, mode, 0U, &view);
 
-            assert(view.phrase <= WC_FIVE_BEFORE);
+            assert(view.phrase <= WC_QUARTER_BEFORE);
             assert(view.display_hour >= 1U && view.display_hour <= 12U);
             assert(view.minute_leds <= 4U);
         }
