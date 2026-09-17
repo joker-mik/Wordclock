@@ -20,14 +20,16 @@ typedef enum
     WC_TEN_BEFORE,
     WC_FIVE_BEFORE,
     WC_QUARTER_AFTER,
-    WC_QUARTER_BEFORE
+    WC_QUARTER_BEFORE,
+    WC_TWENTY_AFTER,
+    WC_TWENTY_BEFORE
 } wordclock_phrase_t;
 
 #define WC_QUARTER WC_QUARTER_NEXT
 
 typedef struct
 {
-    wordclock_phrase_t phrase;
+    uint8_t phrase;
     uint8_t display_hour;
     uint8_t minute_leds;
     uint8_t use_ein;
