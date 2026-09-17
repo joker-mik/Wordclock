@@ -134,10 +134,10 @@ button_event_t button_input_sample(button_input_t *buttons,
         return BUTTON_EVENT_PLUS;
 
     if (minus_repeat)
-        return BUTTON_EVENT_MINUS;
+        return BUTTON_EVENT_MINUS_REPEAT;
 
     if (plus_repeat)
-        return BUTTON_EVENT_PLUS;
+        return BUTTON_EVENT_PLUS_REPEAT;
 
     return BUTTON_EVENT_NONE;
 }
