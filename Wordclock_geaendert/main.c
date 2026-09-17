@@ -32,7 +32,7 @@
 #define MENU_TIMEOUT_SECONDS 30U
 #define SECONDS_DISPLAY_SECONDS 5U
 
-#define CLEAR_ALL            render[0]=0; render[1]=0; render[2]=0; render[3]=0; render[4]=0; render[5]=0; render[6]=0; render[7]=0; render[8]=0; render[9]=0; render[10]=0; render[11]=0
+#define CLEAR_ALL do { uint8 _i; for (_i = 0U; _i < 12U; ++_i) render[_i] = 0U; } while (0)
 #define WORD_ES_IST           render[0]|=1; render[1]|=1; render[3]|=1; render[4]|=1; render[5]|=1
 #define WORD_FUENF            render[7]|=1; render[8]|=1; render[9]|=1; render[10]|=1
 #define WORD_ZEHN             render[0]|=0x02; render[1]|=0x02; render[2]|=0x02; render[3]|=0x02
@@ -81,6 +81,18 @@ static uint8 startup_seconds;
 static uint8 menu_idle_seconds;
 static uint8 seconds_display_seconds;
 static uint8 led_test_step;
+
+static void set_minute_leds(uint8 count)
+{
+    PORTD &= ~(1<<3);
+    PORTC &= ~(1<<4);
+    PORTC &= ~(1<<5);
+    PORTB &= ~(1<<5);
+    if (count > 0U) PORTD |= (1<<3);
+    if (count > 1U) PORTC |= (1<<4);
+    if (count > 2U) PORTC |= (1<<5);
+    if (count > 3U) PORTB |= (1<<5);
+}
 
 static void publish_render(void)
 {
@@ -225,6 +237,7 @@ static void draw_word_time(uint8 hour, uint8 minute)
         WORD_ES_IST;
     }
     wordclock_build_view_mode(hour, minute, settings.word_mode, clock_state.day, &view);
+    set_minute_leds(view.minute_leds);
     draw_phrase(&view);
     draw_hour_word(&view);
     if (display_uhr_visible(&settings, (uint8)(view.phrase == WC_EXACT)))
@@ -338,6 +351,7 @@ static void draw_time(void)
 {
     uint8 demo_hour, demo_min;
     CLEAR_ALL;
+    set_minute_leds(0U);
 
     if (startup_seconds > 0U)
     {
@@ -461,9 +475,9 @@ static void handle_button_event(button_event_t event)
 
 int main(void)
 {
-    DDRC = 0x0F;
-    DDRD = 0xF0;
-    DDRB = 0x03 | (1<<2) | (1<<3) | (1<<4);
+    DDRC = 0x3F;
+    DDRD = 0xF8;
+    DDRB = 0x3F;
     SFIOR &= ~(1<<PUD);
     PORTD |= (1<<0) | (1<<1) | (1<<2);
 
