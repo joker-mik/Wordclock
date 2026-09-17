@@ -53,11 +53,7 @@ static void test_main_menu_navigation(void)
     assert(menu.editing == 0U);
 
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
-    assert(menu.item == MENU_ITEM_ES_IST);
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(menu.item == MENU_ITEM_DATE);
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
-    assert(menu.item == MENU_ITEM_ES_IST);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
     assert(menu.item == MENU_ITEM_TIME);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
