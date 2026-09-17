@@ -18,6 +18,7 @@ static wordclock_settings_t make_settings(void)
     wordclock_settings_t s;
     s.es_ist_enabled = 1U;
     s.uhr_mode = UHR_MODE_EXACT;
+    s.word_mode = WORD_MODE_OST;
     s.night_enabled = 0U;
     s.night_off_hour = 23U; s.night_off_minute = 0U;
     s.night_on_hour = 6U; s.night_on_minute = 0U;
@@ -128,29 +129,29 @@ static void test_night_group(void)
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.night_enabled == 1U);
 
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK); /* AUS label */
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.field == 1U);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.night_off_hour == 23U);
 
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK); /* off hour */
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.field == 2U);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.night_off_hour == 0U);
 
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK); /* off minute */
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.field == 3U);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
     assert(s.night_off_minute == 59U);
 
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK); /* AN label */
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.field == 4U);
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK); /* on hour */
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.field == 5U);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.night_on_hour == 7U);
 
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK); /* on minute */
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.field == 6U);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
     assert(s.night_on_minute == 59U);
@@ -175,6 +176,18 @@ static void test_single_value_items(void)
     enter_item(&menu, &c, &s, MENU_ITEM_UHR);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.uhr_mode == UHR_MODE_OFF);
+
+    menu.editing = 0U;
+    enter_item(&menu, &c, &s, MENU_ITEM_REGION);
+    assert(s.word_mode == WORD_MODE_OST);
+    assert(menu_item_value(&menu, &c, &s) == WORD_MODE_OST);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.word_mode == WORD_MODE_WEST);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
+    assert(s.word_mode == WORD_MODE_OST);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
+    assert(s.word_mode == WORD_MODE_RANDOM);
+    assert(menu_region_label(WORD_MODE_OST)[0] == 'O');
 
     menu.editing = 0U;
     enter_item(&menu, &c, &s, MENU_ITEM_LED_TEST);
