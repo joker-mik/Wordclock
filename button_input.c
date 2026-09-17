@@ -3,7 +3,7 @@
 #define BUTTON_DEBOUNCE_TICKS 3U
 #define BUTTON_OK_LONG_TICKS 100U
 #define BUTTON_REPEAT_DELAY_TICKS 50U
-#define BUTTON_REPEAT_INTERVAL_TICKS 1U
+#define BUTTON_REPEAT_INTERVAL_TICKS 25U
 
 static void debounce_init(button_debounce_t *button, uint8_t pressed)
 {

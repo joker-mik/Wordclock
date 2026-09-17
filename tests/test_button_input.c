@@ -39,13 +39,13 @@ static void test_minus_plus_auto_repeat(void)
     assert(sample_n(&b, 1U, 0U, 0U, 3U) == BUTTON_EVENT_MINUS);
     assert(sample_n(&b, 1U, 0U, 0U, 49U) == BUTTON_EVENT_NONE);
     assert(button_input_sample(&b, 1U, 0U, 0U) == BUTTON_EVENT_MINUS);
-    assert(count_events(&b, 1U, 0U, 0U, 10U, BUTTON_EVENT_MINUS) == 10U);
+    assert(count_events(&b, 1U, 0U, 0U, 100U, BUTTON_EVENT_MINUS) == 4U);
     assert(sample_n(&b, 0U, 0U, 0U, 3U) == BUTTON_EVENT_NONE);
 
     assert(sample_n(&b, 0U, 0U, 1U, 3U) == BUTTON_EVENT_PLUS);
     assert(sample_n(&b, 0U, 0U, 1U, 49U) == BUTTON_EVENT_NONE);
     assert(button_input_sample(&b, 0U, 0U, 1U) == BUTTON_EVENT_PLUS);
-    assert(count_events(&b, 0U, 0U, 1U, 10U, BUTTON_EVENT_PLUS) == 10U);
+    assert(count_events(&b, 0U, 0U, 1U, 100U, BUTTON_EVENT_PLUS) == 4U);
     assert(sample_n(&b, 0U, 0U, 0U, 3U) == BUTTON_EVENT_NONE);
 }
 
