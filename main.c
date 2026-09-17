@@ -33,30 +33,30 @@
 #define SECONDS_DISPLAY_SECONDS 5U
 
 #define CLEAR_ALL do { uint8 _i; for (_i = 0U; _i < 12U; ++_i) render[_i] = 0U; } while (0)
-#define WORD_ES_IST           render[0]|=1; render[1]|=1; render[3]|=1; render[4]|=1; render[5]|=1
-#define WORD_FUENF            render[7]|=1; render[8]|=1; render[9]|=1; render[10]|=1
-#define WORD_ZEHN             render[0]|=0x02; render[1]|=0x02; render[2]|=0x02; render[3]|=0x02
-#define WORD_ZWANZIG          render[4]|=0x02; render[5]|=0x02; render[6]|=0x02; render[7]|=0x02; render[8]|=0x02; render[9]|=0x02; render[10]|=0x02
-#define WORD_VOR              render[7]|=0x04; render[8]|=0x04; render[9]|=0x04
-#define WORD_NACH             render[2]|=0x04; render[3]|=0x04; render[4]|=0x04; render[5]|=0x04
-#define WORD_DREIVIERTEL      render[1]|=0x08; render[2]|=0x08; render[3]|=0x08; render[4]|=0x08; render[5]|=0x08; render[6]|=0x08; render[7]|=0x08; render[8]|=0x08; render[9]|=0x08; render[10]|=0x08; render[11]|=0x08
-#define WORD_VIERTEL          render[5]|=0x08; render[6]|=0x08; render[7]|=0x08; render[8]|=0x08; render[9]|=0x08; render[10]|=0x08; render[11]|=0x08
-#define WORD_DELUEKS          render[3]|=0x10; render[4]|=0x10; render[5]|=0x10; render[6]|=0x10; render[7]|=0x10; render[8]|=0x10
-#define WORD_HALB             render[0]|=0x20; render[1]|=0x20; render[2]|=0x20; render[3]|=0x20
-#define WORD_11               render[5]|=0x20; render[6]|=0x20; render[7]|=0x20
-#define WORD_5                render[7]|=0x20; render[8]|=0x20; render[9]|=0x20; render[10]|=0x20
-#define WORD_2                render[1]|=0x40; render[2]|=0x40; render[3]|=0x40; render[4]|=0x40
-#define WORD_1                render[3]|=0x40; render[4]|=0x40; render[5]|=0x40
-#define WORD_1S               render[3]|=0x40; render[4]|=0x40; render[5]|=0x40; render[6]|=0x40
-#define WORD_7                render[6]|=0x40; render[7]|=0x40; render[8]|=0x40; render[9]|=0x40; render[10]|=0x40; render[11]|=0x40
-#define WORD_12               render[1]|=0x80; render[2]|=0x80; render[3]|=0x80; render[4]|=0x80; render[5]|=0x80
-#define WORD_6                render[7]|=0x80; render[8]|=0x80; render[9]|=0x80; render[10]|=0x80; render[11]|=0x80
-#define WORD_10               render[0]|=0x100; render[1]|=0x100; render[2]|=0x100; render[3]|=0x100
-#define WORD_9                render[3]|=0x100; render[4]|=0x100; render[5]|=0x100; render[6]|=0x100
-#define WORD_8                render[7]|=0x100; render[8]|=0x100; render[9]|=0x100; render[10]|=0x100
-#define WORD_3                render[0]|=0x200; render[1]|=0x200; render[2]|=0x200; render[3]|=0x200
-#define WORD_4                render[4]|=0x200; render[5]|=0x200; render[6]|=0x200; render[7]|=0x200
-#define WORD_UHR              render[9]|=0x200; render[10]|=0x200; render[11]|=0x200
+#define WORD_ES_IST           do { set_word(0U, 2U, 0x001U); set_word(3U, 3U, 0x001U); } while (0)
+#define WORD_FUENF            set_word(7U, 4U, 0x001U)
+#define WORD_ZEHN             set_word(0U, 4U, 0x002U)
+#define WORD_ZWANZIG          set_word(4U, 7U, 0x002U)
+#define WORD_VOR              set_word(7U, 3U, 0x004U)
+#define WORD_NACH             set_word(2U, 4U, 0x004U)
+#define WORD_DREIVIERTEL      set_word(1U, 11U, 0x008U)
+#define WORD_VIERTEL          set_word(5U, 7U, 0x008U)
+#define WORD_DELUEKS          set_word(3U, 6U, 0x010U)
+#define WORD_HALB             set_word(0U, 4U, 0x020U)
+#define WORD_11               set_word(5U, 3U, 0x020U)
+#define WORD_5                set_word(7U, 4U, 0x020U)
+#define WORD_2                set_word(1U, 4U, 0x040U)
+#define WORD_1                set_word(3U, 3U, 0x040U)
+#define WORD_1S               set_word(3U, 4U, 0x040U)
+#define WORD_7                set_word(6U, 6U, 0x040U)
+#define WORD_12               set_word(1U, 5U, 0x080U)
+#define WORD_6                set_word(7U, 5U, 0x080U)
+#define WORD_10               set_word(0U, 4U, 0x100U)
+#define WORD_9                set_word(3U, 4U, 0x100U)
+#define WORD_8                set_word(7U, 4U, 0x100U)
+#define WORD_3                set_word(0U, 4U, 0x200U)
+#define WORD_4                set_word(4U, 4U, 0x200U)
+#define WORD_UHR              set_word(9U, 3U, 0x200U)
 
 static const uint8 font[40] =
 {
@@ -82,6 +82,12 @@ static uint8 startup_seconds;
 static uint8 menu_idle_seconds;
 static uint8 seconds_display_seconds;
 static uint8 led_test_step;
+
+static void set_word(uint8 start, uint8 len, uint16 mask)
+{
+    while (len-- > 0U)
+        render[start++] |= mask;
+}
 
 static void set_minute_leds(uint8 count)
 {
