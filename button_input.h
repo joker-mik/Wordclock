@@ -25,6 +25,8 @@ typedef struct
     button_debounce_t ok_button;
     button_debounce_t plus_button;
     uint16_t ok_hold_ticks;
+    uint8_t minus_hold_ticks;
+    uint8_t plus_hold_ticks;
     uint8_t ok_long_sent;
 } button_input_t;
 
@@ -37,7 +39,8 @@ void button_input_init(button_input_t *buttons,
 /*
  * Call at approximately 100 Hz.
  * Inputs are logical pressed states (1 = pressed, 0 = released).
- * Minus/plus emit once per press. OK emits short on release or long after ~1 s.
+ * Minus/plus emit once when pressed, then auto-repeat after about 0.5 s.
+ * OK emits short on release or long after about 1 s.
  */
 button_event_t button_input_sample(button_input_t *buttons,
                                   uint8_t minus_pressed,

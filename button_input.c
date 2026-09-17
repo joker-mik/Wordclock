@@ -2,6 +2,8 @@
 
 #define BUTTON_DEBOUNCE_TICKS 3U
 #define BUTTON_OK_LONG_TICKS 100U
+#define BUTTON_REPEAT_DELAY_TICKS 50U
+#define BUTTON_REPEAT_INTERVAL_TICKS 1U
 
 static void debounce_init(button_debounce_t *button, uint8_t pressed)
 {
@@ -37,6 +39,31 @@ static uint8_t debounce_update(button_debounce_t *button, uint8_t pressed,
     return button->stable;
 }
 
+static uint8_t repeat_due(uint8_t held, uint8_t changed, uint8_t *ticks)
+{
+    if (changed)
+    {
+        *ticks = held ? BUTTON_REPEAT_DELAY_TICKS : 0U;
+        return 0U;
+    }
+
+    if (!held)
+    {
+        *ticks = 0U;
+        return 0U;
+    }
+
+    if (*ticks > 0U)
+    {
+        (*ticks)--;
+        if (*ticks > 0U)
+            return 0U;
+    }
+
+    *ticks = BUTTON_REPEAT_INTERVAL_TICKS;
+    return 1U;
+}
+
 void button_input_init(button_input_t *buttons,
                        uint8_t minus_pressed,
                        uint8_t ok_pressed,
@@ -46,6 +73,8 @@ void button_input_init(button_input_t *buttons,
     debounce_init(&buttons->ok_button, ok_pressed);
     debounce_init(&buttons->plus_button, plus_pressed);
     buttons->ok_hold_ticks = 0U;
+    buttons->minus_hold_ticks = 0U;
+    buttons->plus_hold_ticks = 0U;
     buttons->ok_long_sent = 0U;
 }
 
@@ -60,12 +89,19 @@ button_event_t button_input_sample(button_input_t *buttons,
     uint8_t minus_stable;
     uint8_t ok_stable;
     uint8_t plus_stable;
+    uint8_t minus_repeat;
+    uint8_t plus_repeat;
 
     minus_stable = debounce_update(&buttons->minus_button, minus_pressed,
                                    &minus_changed);
     ok_stable = debounce_update(&buttons->ok_button, ok_pressed, &ok_changed);
     plus_stable = debounce_update(&buttons->plus_button, plus_pressed,
                                   &plus_changed);
+
+    minus_repeat = repeat_due((uint8_t)(minus_stable && minus_pressed),
+                              minus_changed, &buttons->minus_hold_ticks);
+    plus_repeat = repeat_due((uint8_t)(plus_stable && plus_pressed),
+                             plus_changed, &buttons->plus_hold_ticks);
 
     if (ok_changed && ok_stable)
     {
@@ -95,6 +131,12 @@ button_event_t button_input_sample(button_input_t *buttons,
         return BUTTON_EVENT_MINUS;
 
     if (plus_changed && plus_stable)
+        return BUTTON_EVENT_PLUS;
+
+    if (minus_repeat)
+        return BUTTON_EVENT_MINUS;
+
+    if (plus_repeat)
         return BUTTON_EVENT_PLUS;
 
     return BUTTON_EVENT_NONE;
