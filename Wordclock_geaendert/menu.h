@@ -23,6 +23,7 @@ typedef enum
     MENU_ITEM_NIGHT_ON_HOUR,
     MENU_ITEM_NIGHT_ON_MINUTE,
     MENU_ITEM_DEMO,
+    MENU_ITEM_LED_TEST,
     MENU_ITEM_COUNT
 } menu_item_t;
 
@@ -45,6 +46,7 @@ typedef struct
 void menu_init(menu_state_t *menu);
 void menu_handle_event(menu_state_t *menu, clock_state_t *clock,
                        wordclock_settings_t *settings, menu_event_t event);
+void menu_exit_and_save(menu_state_t *menu);
 uint8_t menu_take_save_request(menu_state_t *menu);
 const char *menu_item_label(menu_item_t item);
 int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
