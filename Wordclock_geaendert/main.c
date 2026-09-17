@@ -131,19 +131,26 @@ static void draw_three_digits(uint16 value, uint8 negative)
     if (negative) render[0] |= 0x200U;
 }
 
+/* 3x5 glyph packed as column0 | (column1 << 5) | (column2 << 10). */
 static uint16 small_glyph(char c)
 {
     switch (c)
     {
-        case 'A': return 0x7D7FU; case 'C': return 0x447CU;
-        case 'D': return 0x5D5FU; case 'E': return 0x497FU;
-        case 'F': return 0x097FU; case 'G': return 0x747CU;
-        case 'H': return 0x7D1FU; case 'I': return 0x47C4U;
-        case 'L': return 0x421FU; case 'M': return 0x7E3FU;
-        case 'N': return 0x7E1FU; case 'O': return 0x5D5DU;
-        case 'R': return 0x2D7FU; case 'S': return 0x6536U;
-        case 'T': return 0x47C1U; case 'U': return 0x5C1FU;
-        case 'Y': return 0x071CU; case 'Z': return 0x4747U;
+        case 'A': return 0x78BEU;
+        case 'C': return 0x463FU;
+        case 'D': return 0x3A3FU;
+        case 'E': return 0x46BFU;
+        case 'G': return 0x763FU;
+        case 'H': return 0x7C9FU;
+        case 'I': return 0x47F1U;
+        case 'L': return 0x421FU;
+        case 'M': return 0x7CDFU;
+        case 'N': return 0x7DDFU;
+        case 'R': return 0x68BFU;
+        case 'S': return 0x76B7U;
+        case 'T': return 0x07E1U;
+        case 'U': return 0x7E1FU;
+        case 'Z': return 0x4EB9U;
         default:  return 0U;
     }
 }
@@ -160,17 +167,27 @@ static void draw_small_char(uint8 x, char c)
 static void draw_label_text(const char *label)
 {
     uint8 len = 0U;
+    uint8 i;
     uint8 x;
-    while (label[len] && len < 3U) len++;
+    uint8 step;
+
+    while (label[len] && len < 4U) len++;
+    step = (len == 4U) ? 3U : 4U;
     x = (len == 1U) ? 4U : ((len == 2U) ? 2U : 0U);
-    if (len > 0U) draw_small_char(x, label[0]);
-    if (len > 1U) draw_small_char((uint8)(x + 4U), label[1]);
-    if (len > 2U) draw_small_char((uint8)(x + 8U), label[2]);
+
+    for (i = 0U; i < len; ++i)
+    {
+        draw_small_char(x, label[i]);
+        x = (uint8)(x + step);
+    }
 }
 
 static void draw_menu_label(void)
 {
-    draw_label_text(menu_item_label(menu_state.item));
+    if (menu_state.item == MENU_ITEM_TIME)
+        draw_label_text("ZEIT");
+    else
+        draw_label_text(menu_item_label(menu_state.item));
 }
 
 static void draw_hour_word(const wordclock_view_t *view)
