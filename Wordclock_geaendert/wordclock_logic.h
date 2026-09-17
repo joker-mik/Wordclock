@@ -6,20 +6,21 @@
 
 typedef enum
 {
+    /* Values 0..11 intentionally match the five-minute blocks in OST mode. */
     WC_EXACT = 0,
     WC_FIVE_AFTER,
     WC_TEN_AFTER,
-    WC_QUARTER_AFTER,
+    WC_QUARTER_NEXT,
     WC_TEN_BEFORE_HALF,
     WC_FIVE_BEFORE_HALF,
     WC_HALF,
     WC_FIVE_AFTER_HALF,
     WC_TEN_AFTER_HALF,
-    WC_QUARTER_BEFORE,
-    WC_QUARTER_NEXT,
     WC_THREE_QUARTERS,
     WC_TEN_BEFORE,
-    WC_FIVE_BEFORE
+    WC_FIVE_BEFORE,
+    WC_QUARTER_AFTER,
+    WC_QUARTER_BEFORE
 } wordclock_phrase_t;
 
 /* Compatibility name for the clock's established eastern-style quarter phrase. */
