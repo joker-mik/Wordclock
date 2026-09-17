@@ -13,6 +13,16 @@ typedef enum
 
 typedef enum
 {
+    WORD_MODE_WEST = 0,
+    WORD_MODE_RUHR,
+    WORD_MODE_OST,
+    WORD_MODE_SCHWAB,
+    WORD_MODE_RANDOM,
+    WORD_MODE_COUNT
+} word_mode_t;
+
+typedef enum
+{
     LED_TEST_OFF = 0,
     LED_TEST_ALL,
     LED_TEST_ROWS,
@@ -26,13 +36,14 @@ typedef struct
 {
     uint8_t es_ist_enabled;
     uint8_t uhr_mode;
+    uint8_t word_mode;
     uint8_t night_enabled;
     uint8_t night_off_hour;
     uint8_t night_off_minute;
     uint8_t night_on_hour;
     uint8_t night_on_minute;
-    uint8_t demo_enabled;   /* runtime only; intentionally not stored in EEPROM */
-    uint8_t led_test_mode;  /* runtime only; intentionally not stored in EEPROM */
+    uint8_t demo_enabled;
+    uint8_t led_test_mode;
 } wordclock_settings_t;
 
 #endif
