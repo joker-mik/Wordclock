@@ -26,9 +26,7 @@ typedef enum
     MENU_EVENT_MINUS,
     MENU_EVENT_OK,
     MENU_EVENT_PLUS,
-    MENU_EVENT_LONG_OK,
-    MENU_EVENT_MINUS_FAST,
-    MENU_EVENT_PLUS_FAST
+    MENU_EVENT_LONG_OK
 } menu_event_t;
 
 typedef struct
