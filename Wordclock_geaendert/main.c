@@ -140,16 +140,19 @@ static uint16 small_glyph(char c)
         case 'C': return 0x463FU;
         case 'D': return 0x3A3FU;
         case 'E': return 0x46BFU;
+        case 'F': return 0x14BFU;
         case 'G': return 0x763FU;
         case 'H': return 0x7C9FU;
         case 'I': return 0x03E0U;
         case 'L': return 0x421FU;
         case 'M': return 0x7CDFU;
         case 'N': return 0x7DDFU;
+        case 'O': return 0x7E3FU;
         case 'R': return 0x68BFU;
         case 'S': return 0x76B7U;
         case 'T': return 0x07E1U;
         case 'U': return 0x7E1FU;
+        case 'W': return 0x3F0FU;
         case 'Z': return 0x4EB9U;
         default:  return 0U;
     }
@@ -200,12 +203,14 @@ static void draw_phrase(const wordclock_view_t *view)
         case WC_EXACT: break;
         case WC_FIVE_AFTER: WORD_FUENF; WORD_NACH; break;
         case WC_TEN_AFTER: WORD_ZEHN; WORD_NACH; break;
-        case WC_QUARTER: WORD_VIERTEL; break;
+        case WC_QUARTER_AFTER: WORD_VIERTEL; WORD_NACH; break;
         case WC_TEN_BEFORE_HALF: WORD_ZEHN; WORD_VOR; WORD_HALB; break;
         case WC_FIVE_BEFORE_HALF: WORD_FUENF; WORD_VOR; WORD_HALB; break;
         case WC_HALF: WORD_HALB; break;
         case WC_FIVE_AFTER_HALF: WORD_FUENF; WORD_NACH; WORD_HALB; break;
         case WC_TEN_AFTER_HALF: WORD_ZEHN; WORD_NACH; WORD_HALB; break;
+        case WC_QUARTER_BEFORE: WORD_VIERTEL; WORD_VOR; break;
+        case WC_QUARTER_NEXT: WORD_VIERTEL; break;
         case WC_THREE_QUARTERS: WORD_DREIVIERTEL; break;
         case WC_TEN_BEFORE: WORD_ZEHN; WORD_VOR; break;
         case WC_FIVE_BEFORE: WORD_FUENF; WORD_VOR; break;
@@ -219,7 +224,7 @@ static void draw_word_time(uint8 hour, uint8 minute)
     {
         WORD_ES_IST;
     }
-    wordclock_build_view(hour, minute, &view);
+    wordclock_build_view_mode(hour, minute, settings.word_mode, clock_state.day, &view);
     draw_phrase(&view);
     draw_hour_word(&view);
     if (display_uhr_visible(&settings, (uint8)(view.phrase == WC_EXACT)))
@@ -288,6 +293,7 @@ static void draw_menu_value(void)
     if (menu_state.item == MENU_ITEM_TIME) { draw_time_field(); return; }
     if (menu_state.item == MENU_ITEM_DATE) { draw_date_field(); return; }
     if (menu_state.item == MENU_ITEM_NIGHT) { draw_night_field(); return; }
+    if (menu_state.item == MENU_ITEM_REGION) { draw_label_text(menu_region_label(settings.word_mode)); return; }
 
     value = menu_item_value(&menu_state, &clock_state, &settings);
     if (menu_state.item == MENU_ITEM_CAL)
@@ -388,6 +394,7 @@ static void init_settings(void)
 {
     settings.es_ist_enabled = CONFIG_DEFAULT_ES_IST_ENABLED;
     settings.uhr_mode = CONFIG_DEFAULT_UHR_MODE;
+    settings.word_mode = CONFIG_DEFAULT_WORD_MODE;
     settings.night_enabled = CONFIG_DEFAULT_NIGHT_ENABLED;
     settings.night_off_hour = CONFIG_DEFAULT_NIGHT_OFF_HOUR;
     settings.night_off_minute = CONFIG_DEFAULT_NIGHT_OFF_MINUTE;
