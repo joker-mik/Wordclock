@@ -142,7 +142,7 @@ static uint16 small_glyph(char c)
         case 'E': return 0x46BFU;
         case 'G': return 0x763FU;
         case 'H': return 0x7C9FU;
-        case 'I': return 0x47F1U;
+        case 'I': return 0x03E0U;
         case 'L': return 0x421FU;
         case 'M': return 0x7CDFU;
         case 'N': return 0x7DDFU;
@@ -167,27 +167,18 @@ static void draw_small_char(uint8 x, char c)
 static void draw_label_text(const char *label)
 {
     uint8 len = 0U;
-    uint8 i;
     uint8 x;
-    uint8 step;
 
-    while (label[len] && len < 4U) len++;
-    step = (len == 4U) ? 3U : 4U;
+    while (label[len] && len < 3U) len++;
     x = (len == 1U) ? 4U : ((len == 2U) ? 2U : 0U);
-
-    for (i = 0U; i < len; ++i)
-    {
-        draw_small_char(x, label[i]);
-        x = (uint8)(x + step);
-    }
+    if (len > 0U) draw_small_char(x, label[0]);
+    if (len > 1U) draw_small_char((uint8)(x + 4U), label[1]);
+    if (len > 2U) draw_small_char((uint8)(x + 8U), label[2]);
 }
 
 static void draw_menu_label(void)
 {
-    if (menu_state.item == MENU_ITEM_TIME)
-        draw_label_text("ZEIT");
-    else
-        draw_label_text(menu_item_label(menu_state.item));
+    draw_label_text(menu_item_label(menu_state.item));
 }
 
 static void draw_hour_word(const wordclock_view_t *view)
@@ -224,11 +215,17 @@ static void draw_phrase(const wordclock_view_t *view)
 static void draw_word_time(uint8 hour, uint8 minute)
 {
     wordclock_view_t view;
-    if (settings.es_ist_enabled) WORD_ES_IST;
+    if (settings.es_ist_enabled)
+    {
+        WORD_ES_IST;
+    }
     wordclock_build_view(hour, minute, &view);
     draw_phrase(&view);
     draw_hour_word(&view);
-    if (display_uhr_visible(&settings, (uint8)(view.phrase == WC_EXACT))) WORD_UHR;
+    if (display_uhr_visible(&settings, (uint8)(view.phrase == WC_EXACT)))
+    {
+        WORD_UHR;
+    }
 }
 
 static void draw_time_field(void)
