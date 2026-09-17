@@ -18,7 +18,6 @@
 #include "menu.h"
 #include "button_input.h"
 
-//=== Portpins ===
 #define DATA_SET        PORTB |=  (1<<4)
 #define DATA_CLR        PORTB &= ~(1<<4)
 #define CLK_SET         PORTB |=  (1<<3)
@@ -31,7 +30,9 @@
 #define BUTTON_MINUS    (!(PIND & (1<<1)))
 #define BUTTON_PLUS     (!(PIND & (1<<2)))
 
-//=== Pixels ===
+#define MENU_TIMEOUT_SECONDS 30U
+#define MENU_LABEL_SECONDS    1U
+
 #define CLEAR_ALL            render[0]=0; render[1]=0; render[2]=0; render[3]=0; render[4]=0; render[5]=0; render[6]=0; render[7]=0; render[8]=0; render[9]=0; render[10]=0; render[11]=0
 #define WORD_ES_IST           render[0]|=1; render[1]|=1; render[3]|=1; render[4]|=1; render[5]|=1
 #define WORD_FUENF            render[7]|=1; render[8]|=1; render[9]|=1; render[10]|=1
@@ -84,12 +85,14 @@ static button_input_t button_state;
 static uint16 demo_minute;
 static uint8 startup_seconds;
 static uint8 seconds_display_seconds;
+static uint8 menu_idle_seconds;
+static uint8 menu_label_seconds;
+static uint8 led_test_step;
 
 static void publish_render(void)
 {
     uint8 i;
     uint8 sreg = SREG;
-
     cli();
     for (i = 0; i < 12; ++i)
         led[i] = render[i];
@@ -99,15 +102,81 @@ static void publish_render(void)
 static void draw_two_digits(uint8 value)
 {
     uint8 i;
-
     value %= 100U;
     i = (uint8)((value / 10U) * 4U);
-    render[1] = font[i]; render[2] = font[i+1];
-    render[3] = font[i+2]; render[4] = font[i+3];
-
+    render[1] = font[i]; render[2] = font[i+1]; render[3] = font[i+2]; render[4] = font[i+3];
     i = (uint8)((value % 10U) * 4U);
-    render[7] = font[i]; render[8] = font[i+1];
-    render[9] = font[i+2]; render[10] = font[i+3];
+    render[7] = font[i]; render[8] = font[i+1]; render[9] = font[i+2]; render[10] = font[i+3];
+}
+
+static void draw_three_digits(uint16 value, uint8 negative)
+{
+    uint8 digit;
+    uint8 i;
+    uint8 x;
+
+    value %= 1000U;
+    for (x = 0U; x < 3U; ++x)
+    {
+        if (x == 0U) digit = (uint8)(value / 100U);
+        else if (x == 1U) digit = (uint8)((value / 10U) % 10U);
+        else digit = (uint8)(value % 10U);
+        i = (uint8)(digit * 4U);
+        render[x*4U] = font[i];
+        render[x*4U+1U] = font[i+1U];
+        render[x*4U+2U] = font[i+2U];
+        render[x*4U+3U] = font[i+3U];
+    }
+    if (negative)
+        render[0] |= 0x200U;
+}
+
+static uint16 small_glyph(char c)
+{
+    switch (c)
+    {
+        case 'A': return 0x7D7FU; /* 11111,00101,11111 */
+        case 'C': return 0x447CU;
+        case 'D': return 0x5D5FU;
+        case 'E': return 0x497FU;
+        case 'F': return 0x097FU;
+        case 'G': return 0x747CU;
+        case 'H': return 0x7D1FU;
+        case 'I': return 0x47C4U;
+        case 'L': return 0x421FU;
+        case 'M': return 0x7E3FU;
+        case 'N': return 0x7E1FU;
+        case 'O': return 0x5D5DU;
+        case 'R': return 0x2D7FU;
+        case 'S': return 0x6536U;
+        case 'T': return 0x47C1U;
+        case 'U': return 0x5C1FU;
+        case 'Y': return 0x071CU;
+        default:  return 0U;
+    }
+}
+
+static void draw_small_char(uint8 x, char c)
+{
+    uint16 glyph = small_glyph(c);
+    uint8 k;
+    for (k = 0U; k < 3U; ++k)
+    {
+        if ((uint8)(x + k) < 12U)
+            render[x+k] |= (uint16)(((glyph >> (k*5U)) & 0x1FU) << 2);
+    }
+}
+
+static void draw_menu_label(void)
+{
+    const char *label = menu_item_label(menu_state.item);
+    uint8 len = 0U;
+    uint8 x;
+    while (label[len] && len < 3U) len++;
+    x = (len == 1U) ? 4U : ((len == 2U) ? 2U : 0U);
+    if (len > 0U) draw_small_char(x, label[0]);
+    if (len > 1U) draw_small_char((uint8)(x + 4U), label[1]);
+    if (len > 2U) draw_small_char((uint8)(x + 8U), label[2]);
 }
 
 static void draw_hour_word(const wordclock_view_t *view)
@@ -115,14 +184,14 @@ static void draw_hour_word(const wordclock_view_t *view)
     switch (view->display_hour)
     {
         case 1:  if (view->use_ein) { WORD_1; } else { WORD_1S; } break;
-        case 2:  WORD_2;  break;
-        case 3:  WORD_3;  break;
-        case 4:  WORD_4;  break;
-        case 5:  WORD_5;  break;
-        case 6:  WORD_6;  break;
-        case 7:  WORD_7;  break;
-        case 8:  WORD_8;  break;
-        case 9:  WORD_9;  break;
+        case 2:  WORD_2; break;
+        case 3:  WORD_3; break;
+        case 4:  WORD_4; break;
+        case 5:  WORD_5; break;
+        case 6:  WORD_6; break;
+        case 7:  WORD_7; break;
+        case 8:  WORD_8; break;
+        case 9:  WORD_9; break;
         case 10: WORD_10; break;
         case 11: WORD_11; break;
         default: WORD_12; break;
@@ -133,55 +202,84 @@ static void draw_phrase(const wordclock_view_t *view)
 {
     switch (view->phrase)
     {
-        case WC_EXACT:            break;
-        case WC_FIVE_AFTER:       WORD_FUENF; WORD_NACH; break;
-        case WC_TEN_AFTER:        WORD_ZEHN; WORD_NACH; break;
-        case WC_QUARTER:          WORD_VIERTEL; break;
-        case WC_TEN_BEFORE_HALF:  WORD_ZEHN; WORD_VOR; WORD_HALB; break;
+        case WC_EXACT: break;
+        case WC_FIVE_AFTER: WORD_FUENF; WORD_NACH; break;
+        case WC_TEN_AFTER: WORD_ZEHN; WORD_NACH; break;
+        case WC_QUARTER: WORD_VIERTEL; break;
+        case WC_TEN_BEFORE_HALF: WORD_ZEHN; WORD_VOR; WORD_HALB; break;
         case WC_FIVE_BEFORE_HALF: WORD_FUENF; WORD_VOR; WORD_HALB; break;
-        case WC_HALF:             WORD_HALB; break;
-        case WC_FIVE_AFTER_HALF:  WORD_FUENF; WORD_NACH; WORD_HALB; break;
-        case WC_TEN_AFTER_HALF:   WORD_ZEHN; WORD_NACH; WORD_HALB; break;
-        case WC_THREE_QUARTERS:   WORD_DREIVIERTEL; break;
-        case WC_TEN_BEFORE:       WORD_ZEHN; WORD_VOR; break;
-        case WC_FIVE_BEFORE:      WORD_FUENF; WORD_VOR; break;
+        case WC_HALF: WORD_HALB; break;
+        case WC_FIVE_AFTER_HALF: WORD_FUENF; WORD_NACH; WORD_HALB; break;
+        case WC_TEN_AFTER_HALF: WORD_ZEHN; WORD_NACH; WORD_HALB; break;
+        case WC_THREE_QUARTERS: WORD_DREIVIERTEL; break;
+        case WC_TEN_BEFORE: WORD_ZEHN; WORD_VOR; break;
+        case WC_FIVE_BEFORE: WORD_FUENF; WORD_VOR; break;
     }
 }
 
 static void draw_word_time(uint8 hour, uint8 minute)
 {
     wordclock_view_t view;
-
-    if (settings.es_ist_enabled)
-        WORD_ES_IST;
-
+    if (settings.es_ist_enabled) WORD_ES_IST;
     wordclock_build_view(hour, minute, &view);
     draw_phrase(&view);
     draw_hour_word(&view);
-
-    if (display_uhr_visible(&settings, (uint8)(view.phrase == WC_EXACT)))
-        WORD_UHR;
+    if (display_uhr_visible(&settings, (uint8)(view.phrase == WC_EXACT))) WORD_UHR;
 }
 
 static void draw_menu_value(void)
 {
     int16_t value = menu_item_value(&menu_state, &clock_state, &settings);
-
-    if (value < 0)
+    if (menu_state.item == MENU_ITEM_CAL)
     {
-        value = (int16_t)-value;
-        /* Small minus marker at the far left for negative CAL values. */
-        render[0] = 0x20U;
+        uint8 negative = (uint8)(value < 0);
+        uint16 magnitude = (uint16)(negative ? -value : value);
+        draw_three_digits(magnitude, negative);
+        return;
     }
-
+    if (value < 0) value = (int16_t)-value;
     draw_two_digits((uint8_t)(value % 100));
+}
+
+static void draw_led_test(void)
+{
+    uint8 i;
+    uint8 row;
+    uint8 column;
+    uint8 pixel;
+
+    switch ((led_test_mode_t)settings.led_test_mode)
+    {
+        case LED_TEST_ALL:
+            for (i = 0U; i < 12U; ++i) render[i] = 0x03FFU;
+            break;
+        case LED_TEST_ROWS:
+            row = (uint8)(led_test_step % 10U);
+            for (i = 0U; i < 12U; ++i) render[i] = (uint16)(1U << row);
+            break;
+        case LED_TEST_COLUMNS:
+            column = (uint8)(led_test_step % 12U);
+            render[column] = 0x03FFU;
+            break;
+        case LED_TEST_PIXELS:
+            pixel = (uint8)(led_test_step % 120U);
+            column = (uint8)(pixel % 12U);
+            row = (uint8)(pixel / 12U);
+            render[column] = (uint16)(1U << row);
+            break;
+        case LED_TEST_UHR:
+            WORD_UHR;
+            break;
+        default:
+            draw_menu_value();
+            break;
+    }
 }
 
 static void draw_time(void)
 {
     uint8 demo_hour;
     uint8 demo_min;
-
     CLEAR_ALL;
 
     if (startup_seconds > 0U)
@@ -193,7 +291,12 @@ static void draw_time(void)
 
     if (menu_state.active)
     {
-        draw_menu_value();
+        if (menu_label_seconds > 0U)
+            draw_menu_label();
+        else if (menu_state.item == MENU_ITEM_LED_TEST && settings.led_test_mode != LED_TEST_OFF)
+            draw_led_test();
+        else
+            draw_menu_value();
         publish_render();
         return;
     }
@@ -220,7 +323,6 @@ static void draw_time(void)
     }
 
     draw_word_time(clock_state.hour, clock_state.minute);
-    /* minute LEDs will use minute % 5 after the real output pins are known. */
     publish_render();
 }
 
@@ -248,25 +350,35 @@ static void init_settings(void)
     settings.night_on_hour = CONFIG_DEFAULT_NIGHT_ON_HOUR;
     settings.night_on_minute = CONFIG_DEFAULT_NIGHT_ON_MINUTE;
     settings.demo_enabled = 0U;
+    settings.led_test_mode = LED_TEST_OFF;
+}
+
+static void save_if_requested(void)
+{
+    if (menu_take_save_request(&menu_state))
+        (void)config_eeprom_save(&clock_state, &settings);
 }
 
 static void handle_button_event(button_event_t event)
 {
     uint8 old_demo = settings.demo_enabled;
+    menu_item_t old_item = menu_state.item;
 
     if (event == BUTTON_EVENT_NONE)
         return;
 
+    if (menu_state.active)
+        menu_idle_seconds = 0U;
+
     if (!menu_state.active)
     {
         if (event == BUTTON_EVENT_OK_SHORT)
-        {
             seconds_display_seconds = 3U;
-        }
         else if (event == BUTTON_EVENT_OK_LONG)
         {
-            menu_handle_event(&menu_state, &clock_state, &settings,
-                              MENU_EVENT_LONG_OK);
+            menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_LONG_OK);
+            menu_idle_seconds = 0U;
+            menu_label_seconds = MENU_LABEL_SECONDS;
         }
     }
     else
@@ -274,32 +386,36 @@ static void handle_button_event(button_event_t event)
         switch (event)
         {
             case BUTTON_EVENT_MINUS:
-                menu_handle_event(&menu_state, &clock_state, &settings,
-                                  MENU_EVENT_MINUS);
+                menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_MINUS);
+                menu_label_seconds = 0U;
                 break;
             case BUTTON_EVENT_PLUS:
-                menu_handle_event(&menu_state, &clock_state, &settings,
-                                  MENU_EVENT_PLUS);
+                menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_PLUS);
+                menu_label_seconds = 0U;
                 break;
             case BUTTON_EVENT_OK_SHORT:
-                menu_handle_event(&menu_state, &clock_state, &settings,
-                                  MENU_EVENT_OK);
+                menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_OK);
+                menu_label_seconds = MENU_LABEL_SECONDS;
+                if (old_item == MENU_ITEM_LED_TEST)
+                    settings.led_test_mode = LED_TEST_OFF;
                 break;
             case BUTTON_EVENT_OK_LONG:
-                menu_handle_event(&menu_state, &clock_state, &settings,
-                                  MENU_EVENT_LONG_OK);
+                settings.led_test_mode = LED_TEST_OFF;
+                menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_LONG_OK);
+                menu_label_seconds = 0U;
                 break;
             default:
                 break;
         }
     }
 
+    if (menu_state.item == MENU_ITEM_LED_TEST && old_item == MENU_ITEM_LED_TEST)
+        led_test_step = 0U;
+
     if (!old_demo && settings.demo_enabled)
         demo_minute = display_demo_start_minute(&clock_state);
 
-    if (menu_take_save_request(&menu_state))
-        (void)config_eeprom_save(&clock_state, &settings);
-
+    save_if_requested();
     draw_time();
 }
 
@@ -310,7 +426,6 @@ int main(void)
     DDRB = 0x03 | (1<<2) | (1<<3) | (1<<4);
 
     SFIOR &= ~(1<<PUD);
-    /* PD0=OK, PD1=MINUS, PD2=PLUS; active low with internal pull-ups. */
     PORTD |= (1<<0) | (1<<1) | (1<<2);
 
     ASSR |= (1<<AS2);
@@ -319,7 +434,6 @@ int main(void)
     TCCR1A = 0;
     TCCR1B = (1<<WGM12) | (1<<CS10);
     OCR1A = 6667;
-
     TIMSK = (1<<OCIE1A) | (1<<TOIE2);
 
     init_clock();
@@ -330,6 +444,9 @@ int main(void)
 
     startup_seconds = 3U;
     seconds_display_seconds = 0U;
+    menu_idle_seconds = 0U;
+    menu_label_seconds = 0U;
+    led_test_step = 0U;
     demo_minute = display_demo_start_minute(&clock_state);
     draw_time();
 
@@ -347,17 +464,28 @@ int main(void)
             clock_tick_1hz(&clock_state);
 
             if (startup_seconds > 0U)
-            {
                 startup_seconds--;
+            else if (menu_state.active)
+            {
+                if (menu_label_seconds > 0U)
+                    menu_label_seconds--;
+                if (menu_state.item == MENU_ITEM_LED_TEST &&
+                    settings.led_test_mode != LED_TEST_OFF)
+                    led_test_step++;
+                if (menu_idle_seconds < MENU_TIMEOUT_SECONDS)
+                    menu_idle_seconds++;
+                if (menu_idle_seconds >= MENU_TIMEOUT_SECONDS)
+                {
+                    settings.led_test_mode = LED_TEST_OFF;
+                    menu_exit_and_save(&menu_state);
+                    menu_label_seconds = 0U;
+                    save_if_requested();
+                }
             }
             else if (seconds_display_seconds > 0U)
-            {
                 seconds_display_seconds--;
-            }
-            else if (settings.demo_enabled && !menu_state.active)
-            {
+            else if (settings.demo_enabled)
                 demo_minute = display_demo_advance(demo_minute);
-            }
 
             draw_time();
         }
@@ -366,15 +494,11 @@ int main(void)
         {
             button_event_t event;
             uint8 sreg = SREG;
-
             cli();
             key_flag = 0U;
             SREG = sreg;
 
-            event = button_input_sample(&button_state,
-                                        BUTTON_MINUS,
-                                        BUTTON_OK,
-                                        BUTTON_PLUS);
+            event = button_input_sample(&button_state, BUTTON_MINUS, BUTTON_OK, BUTTON_PLUS);
             handle_button_event(event);
         }
     }
@@ -396,9 +520,7 @@ ISR(TIMER1_COMPA_vect)
         DATA_CLR;
     }
     else
-    {
         DATA_SET;
-    }
 
     CLK_SET;
     CLK_CLR;
