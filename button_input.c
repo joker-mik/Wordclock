@@ -39,15 +39,15 @@ static uint8_t debounce_update(button_debounce_t *button, uint8_t pressed,
     return button->stable;
 }
 
-static uint8_t repeat_due(uint8_t stable, uint8_t changed, uint8_t *ticks)
+static uint8_t repeat_due(uint8_t held, uint8_t changed, uint8_t *ticks)
 {
     if (changed)
     {
-        *ticks = stable ? BUTTON_REPEAT_DELAY_TICKS : 0U;
+        *ticks = held ? BUTTON_REPEAT_DELAY_TICKS : 0U;
         return 0U;
     }
 
-    if (!stable)
+    if (!held)
     {
         *ticks = 0U;
         return 0U;
@@ -98,10 +98,10 @@ button_event_t button_input_sample(button_input_t *buttons,
     plus_stable = debounce_update(&buttons->plus_button, plus_pressed,
                                   &plus_changed);
 
-    minus_repeat = repeat_due(minus_stable, minus_changed,
-                              &buttons->minus_hold_ticks);
-    plus_repeat = repeat_due(plus_stable, plus_changed,
-                             &buttons->plus_hold_ticks);
+    minus_repeat = repeat_due((uint8_t)(minus_stable && minus_pressed),
+                              minus_changed, &buttons->minus_hold_ticks);
+    plus_repeat = repeat_due((uint8_t)(plus_stable && plus_pressed),
+                             plus_changed, &buttons->plus_hold_ticks);
 
     if (ok_changed && ok_stable)
     {
