@@ -199,15 +199,14 @@ uint8_t menu_take_save_request(menu_state_t *menu)
 
 const char *menu_item_label(menu_item_t item)
 {
-    static const char labels[] =
-        "ZEI\0DAT\0DST\0CAL\0ES\0\0UHR\0REG\0NGT\0DEM\0LED";
-    return labels + ((uint8_t)item * 4U);
+    static const char labels[] = "ZEIDATDSTCALES\0UHRREGNGTDEMLED";
+    return labels + ((uint8_t)item * 3U);
 }
 
 const char *menu_region_label(uint8_t word_mode)
 {
-    static const char labels[] = "OST\0WES\0RUH\0SHW\0ZUF";
-    return labels + (word_mode * 4U);
+    static const char labels[] = "OSTWESRUHSHWZUF";
+    return labels + (word_mode * 3U);
 }
 
 int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
