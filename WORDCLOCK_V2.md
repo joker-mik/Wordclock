@@ -1,0 +1,573 @@
+# Wordclock V2 – Bedienung, Hardware und Architektur
+
+Diese Datei beschreibt den aktuellen Entwicklungsstand der Wordclock-V2-Firmware im Branch `feature/wordclock-v2`.
+
+Die Firmware läuft auf einem ATmega8 mit 8 MHz, nutzt die vorhandene 12×10-LED-Matrix und einen externen 32,768-kHz-Uhrenquarz an Timer2. Die V2 trennt Zeit-/Kalenderlogik, Wortdarstellung, Menü, Tasterauswertung, Displaysteuerung und EEPROM-Konfiguration in eigene Module.
+
+## 1. Aktueller Stand
+
+Implementiert und im aktuellen Branch integriert sind unter anderem:
+
+- interne 24-Stunden-Uhr mit Sekunden
+- Kalender 2000 bis 2099 inklusive Schaltjahren
+- automatische EU-Sommer-/Winterzeit optional
+- Gangkorrektur in ppm, Default `+61 ppm`
+- drei reale Taster an `PD0`, `PD1`, `PD2`
+- kurzer `OK`-Druck zeigt die Sekunden für 5 Sekunden
+- langer `OK`-Druck öffnet das Einstellmenü
+- vier Minuten-LEDs für Restminuten 1 bis 4
+- regionale Wortzeitmodi `OST`, `WES`, `RUH`, `SCH`, `ZUF`
+- `ES IST` ein-/ausschaltbar
+- drei `UHR`-Modi
+- Nachtabschaltung
+- Demo-Modus
+- LED-Testmodus
+- `DELÜKS`-Startanzeige
+- EEPROM-Persistenz für dauerhafte Einstellungen
+- automatisierte Host-Tests und AVR-Build über GitHub Actions
+
+Der letzte geprüfte AVR-Build vor dieser Dokumentationsänderung benötigt:
+
+```text
+Program: 8152 / 8192 Byte
+Reserve:   40 Byte
+Data:     260 / 1024 Byte
+EEPROM:    14 Byte
+```
+
+Der Flash des ATmega8 ist damit fast vollständig belegt. Neue Funktionen sollten deshalb immer gegen die tatsächliche Buildgröße geprüft werden.
+
+---
+
+## 2. Hardware und Pinbelegung
+
+### Taster
+
+Die drei Taster verwenden die internen Pull-ups und sind aktiv-low:
+
+| Funktion | GPIO |
+|---|---|
+| `OK` | `PD0` |
+| `MINUS` | `PD1` |
+| `PLUS` | `PD2` |
+
+### Minuten-LEDs
+
+Die vier zusätzlichen Minuten-LEDs sind in der Firmware wie folgt zugeordnet:
+
+| LED | GPIO | Bedeutung |
+|---|---|---|
+| LED 1 | `PD3` | Restminute 1 |
+| LED 2 | `PC4` | Restminute 2 |
+| LED 3 | `PC5` | Restminute 3 |
+| LED 4 | `PB5` | Restminute 4 |
+
+Die LEDs werden kumulativ angesteuert:
+
+```text
+0 Minuten → keine LED
+1 Minute  → LED 1
+2 Minuten → LED 1 + 2
+3 Minuten → LED 1 + 2 + 3
+4 Minuten → LED 1 + 2 + 3 + 4
+```
+
+`PB5` ist gleichzeitig der ISP-SCK-Pin. Die LED-Beschaltung darf die Programmierung per USBasp deshalb nicht zu stark belasten.
+
+#### Vorwiderstände der Minuten-LEDs
+
+Für jede der vier Minuten-LEDs wird ein **eigener Vorwiderstand** verwendet. Für die im Schaltplan gezeigte Versorgung von ungefähr 4,5 V gilt folgende Empfehlung:
+
+| Widerstand | Verwendung |
+|---:|---|
+| **1 kΩ** | **empfohlen; ausreichend hell und geringe Belastung der AVR-Ausgänge** |
+| `680 Ω` | mögliche hellere Alternative |
+| `470 Ω` | nur verwenden, wenn die LEDs mit 680 Ω bzw. 1 kΩ zu dunkel sind |
+
+Die Standardbestückung soll daher aus **4 × 1 kΩ** bestehen.
+
+Anschluss pro LED:
+
+```text
+GPIO ── 1 kΩ ──|>|── GND
+                LED
+```
+
+Die Firmware schaltet die Minuten-LEDs aktiv-high: GPIO `HIGH` bedeutet LED an.
+
+Besonders bei LED 4 an `PB5/SCK` ist der empfohlene Wert von **1 kΩ** sinnvoll, um die ISP-/USBasp-Leitung möglichst wenig zu belasten. Während des Programmierens kann diese LED kurz flackern.
+
+### Matrix / 4094
+
+| Funktion | GPIO |
+|---|---|
+| 4094 DATA | `PB4` |
+| 4094 CLK | `PB3` |
+| 4094 STROBE | `PB2` |
+| Matrix-Zeilenbits | `PC0..PC3`, `PD4..PD7`, `PB0..PB1` |
+
+Die Matrix-ISR verändert die Minuten-LED-Pins `PD3`, `PC4`, `PC5`, `PB5` nicht.
+
+### Uhrenquarz / reservierte Pins
+
+`PB6` und `PB7` sind für den externen 32,768-kHz-Uhrenquarz reserviert. `PC6` bleibt Reset. Diese Pins werden nicht für Taster oder Minuten-LEDs verwendet.
+
+---
+
+## 3. Bedienung
+
+### Normalbetrieb
+
+- `OK` kurz → Sekunden für 5 Sekunden anzeigen
+- `OK` lang → Menü öffnen
+- Minuten-LEDs zeigen parallel `minute % 5`
+
+### Menü – Navigation
+
+Solange ein Menüpunkt nur ausgewählt ist:
+
+- `PLUS` → nächster Menüpunkt
+- `MINUS` → vorheriger Menüpunkt
+- `OK` kurz → ausgewählten Menüpunkt bearbeiten
+- `OK` lang → Menü verlassen und Speichern anfordern
+
+Während ein Menüpunkt bearbeitet wird:
+
+- `PLUS` / `MINUS` → Wert ändern
+- `OK` kurz → nächstes Feld; beim letzten Feld Bearbeitung beenden
+- `OK` lang → Menü verlassen und Speichern anfordern
+
+Nach ungefähr 30 Sekunden ohne Bedienung wird das Menü ebenfalls beendet und gespeichert.
+
+---
+
+## 4. Menübaum
+
+Die sichtbaren Hauptlabels sind auf maximal drei Zeichen ausgelegt:
+
+```text
+MENÜ
+├── ZEI  Zeit
+│   ├── Stunde   00..23
+│   ├── Minute   00..59
+│   └── Sekunde  PLUS/MINUS setzt auf 00
+│
+├── DAT  Datum
+│   ├── Tag
+│   ├── Monat
+│   └── Jahr      2000..2099
+│
+├── DST  automatische EU-Sommerzeit
+│   └── 00 / 01
+│
+├── CAL  Gangkorrektur
+│   └── -999..+999 ppm
+│
+├── ES   "ES IST" anzeigen
+│   └── 00 / 01
+│
+├── UHR  UHR-Modus
+│   ├── 00  OFF
+│   ├── 01  ALWAYS
+│   └── 02  EXACT
+│
+├── REG  Regionalmodus
+│   ├── OST
+│   ├── WES
+│   ├── RUH
+│   ├── SCH
+│   └── ZUF
+│
+├── NGT  Nachtmodus
+│   ├── 00 / 01
+│   ├── AUS
+│   ├── Ausschalt-Stunde
+│   ├── Ausschalt-Minute
+│   ├── AN
+│   ├── Einschalt-Stunde
+│   └── Einschalt-Minute
+│
+├── DEM  Demo-Modus
+│   └── 00 / 01
+│
+└── LED  LED-Test
+    ├── OFF
+    ├── ALL
+    ├── ROWS
+    ├── COLUMNS
+    ├── PIXELS
+    └── UHR
+```
+
+Das Label `ES` wird absichtlich linksbündig dargestellt. Die 3×5-Menüschrift verwendet für `I` wieder Querbalken oben und unten. Der Schwaben-Modus wird als `SCH` angezeigt.
+
+---
+
+## 5. Wortanzeige und Minutenlogik
+
+Die Wortanzeige arbeitet mit vollständigen Fünf-Minuten-Blöcken und rundet nicht auf den nächsten Block:
+
+```text
+block        = minute / 5
+minute_leds  = minute % 5
+```
+
+Beispiele:
+
+| Uhrzeit | Wortanzeige | Minuten-LEDs |
+|---|---|---:|
+| 05:54 | ZEHN VOR SECHS | 4 |
+| 05:55 | FÜNF VOR SECHS | 0 |
+| 05:59 | FÜNF VOR SECHS | 4 |
+| 06:00 | SECHS UHR | 0 |
+| 06:03 | SECHS UHR | 3 |
+| 06:05 | FÜNF NACH SECHS | 0 |
+
+Die Frontplatte besitzt kein Wort `ZWANZIG`. Die :20- und :40-Formulierungen werden deshalb mit vorhandenen Wörtern gebildet, zum Beispiel `ZEHN VOR HALB` beziehungsweise `ZEHN NACH HALB`.
+
+### EIN / EINS
+
+Die Sonderform ist explizit berücksichtigt:
+
+- `01:00` → `EIN UHR`
+- `01:05` → `FÜNF NACH EINS`
+- `12:55` → `FÜNF VOR EINS`
+- `13:00` → `EIN UHR`
+
+---
+
+## 6. Regionalmodi
+
+Der Menüpunkt `REG` bietet fünf Modi:
+
+| Label | Modus | Verhalten |
+|---|---|---|
+| `OST` | Ostdeutsche Sprechweise | bei :15 `VIERTEL` zur nächsten Stunde, bei :45 `DREIVIERTEL` |
+| `WES` | West | bei :15 `VIERTEL NACH`, bei :45 `VIERTEL VOR` |
+| `RUH` | Ruhr | derzeit gleiche :15/:45-Grundlogik wie `WES` |
+| `SCH` | Schwaben | derzeit gleiche :15/:45-Grundlogik wie `WES` |
+| `ZUF` | Zufall | wählt deterministisch zwischen den vier Regionalmodi |
+
+`ZUF` verwendet keine echte Zufallsquelle. Die Auswahl wird aus Stunde, Fünf-Minuten-Block und Kalendertag gebildet und ist damit reproduzierbar.
+
+Default ist `OST`.
+
+---
+
+## 7. `ES IST`
+
+`ES IST` kann unabhängig von der restlichen Zeitanzeige ein- oder ausgeschaltet werden.
+
+Beispiel bei 06:05:
+
+- `ES = 01` → `ES IST FÜNF NACH SECHS`
+- `ES = 00` → `FÜNF NACH SECHS`
+
+Default: `ON`.
+
+---
+
+## 8. `UHR`-Modi
+
+Es gibt drei Modi:
+
+### `OFF` (`00`)
+
+`UHR` wird nicht angezeigt.
+
+### `ALWAYS` (`01`)
+
+`UHR` wird zu jeder normalen Wortzeitanzeige hinzugefügt.
+
+### `EXACT` (`02`)
+
+`UHR` wird nur beim exakten Stundenblock angezeigt. Da Restminuten 1 bis 4 separat über die Minuten-LEDs dargestellt werden, bleibt `UHR` bei `:00` bis `:04` sichtbar.
+
+Default: `EXACT`.
+
+---
+
+## 9. Startanzeige und Sekunden
+
+Nach dem Einschalten zeigt die Matrix ungefähr drei Sekunden:
+
+```text
+DELÜKS
+```
+
+Danach erscheint die normale Wortzeit.
+
+Ein kurzer Druck auf `OK` zeigt die aktuellen Sekunden für 5 Sekunden numerisch auf der Matrix. Danach kehrt die Anzeige automatisch zur Wortzeit zurück.
+
+Im Menüpunkt `ZEI` setzt `PLUS` oder `MINUS` im Sekundenfeld den Sekundenwert auf exakt `00` und setzt gleichzeitig den ppm-Korrekturakkumulator zurück.
+
+---
+
+## 10. Kalender und Sommer-/Winterzeit
+
+Die interne Uhr speichert:
+
+- Jahr
+- Monat
+- Tag
+- Stunde
+- Minute
+- Sekunde
+
+Unterstützter Jahresbereich: `2000..2099`.
+
+Bei Änderung von Monat oder Jahr wird ein ungültiger Tag automatisch normalisiert, zum Beispiel `31.01.` beim Wechsel auf Februar.
+
+Bei `DST = 01` gilt die europäische CET/CEST-Regel:
+
+- Beginn: letzter Sonntag im März, `02:00 → 03:00`
+- Ende: letzter Sonntag im Oktober, `03:00 → 02:00`
+
+Ein interner `dst_active`-Zustand verhindert eine doppelte Rückstellung innerhalb der wiederholten Stunde.
+
+---
+
+## 11. Gangkorrektur (`CAL`)
+
+Die Gangkorrektur arbeitet in ppm.
+
+- positiver Wert → Software-Uhr läuft etwas schneller
+- negativer Wert → Software-Uhr läuft etwas langsamer
+
+Aktueller Default:
+
+```text
+CAL = +61 ppm
+```
+
+Die Korrektur erfolgt softwareseitig über einen Fehlerakkumulator. Der 32,768-kHz-Quarz wird dabei nicht umprogrammiert.
+
+---
+
+## 12. Nachtmodus
+
+Der Nachtmodus schaltet die Anzeige im eingestellten Zeitraum dunkel. Uhr, Kalender, DST und Gangkorrektur laufen intern weiter.
+
+Defaults:
+
+```text
+NGT = OFF
+AUS = 23:00
+AN  = 06:00
+```
+
+Das Zeitfenster darf über Mitternacht laufen. Sind Aus- und Einschaltzeit identisch, wird keine Nachtabschaltung angewendet.
+
+Die Minuten-LEDs sind während der dunklen Anzeige ebenfalls aus.
+
+---
+
+## 13. Demo-Modus
+
+Im Demo-Modus läuft die dargestellte Wortzeit in Fünf-Minuten-Schritten weiter. Pro realer Sekunde wird ein Anzeigeschritt ausgeführt.
+
+Die echte interne Uhrzeit wird dabei nicht verändert. Beim Abschalten des Demo-Modus erscheint wieder die reale Uhrzeit.
+
+`DEMO` wird nicht im EEPROM gespeichert.
+
+---
+
+## 14. LED-Test
+
+Der Menüpunkt `LED` besitzt folgende Testmodi:
+
+- alle Matrix-LEDs
+- zeilenweise
+- spaltenweise
+- pixelweise
+- nur das Wort `UHR`
+
+Der Testschritt wird während eines aktiven Testmodus einmal pro Sekunde weitergeschaltet. Beim Verlassen des Menüs wird der LED-Test deaktiviert.
+
+Die vier Minuten-LEDs werden vom Matrix-Test nicht als Matrixpixel behandelt.
+
+---
+
+## 15. EEPROM-Persistenz
+
+Aktuelle Konfigurationsversion: `3`.
+
+Gespeichert werden:
+
+- `DST`
+- `CAL`
+- `ES IST`
+- `UHR`-Modus
+- Regionalmodus
+- `NIGHT`
+- Nacht-Aus-Zeit
+- Nacht-An-Zeit
+
+Nicht persistent sind:
+
+- `DEMO`
+- LED-Testmodus
+
+Der Regionalmodus und der `UHR`-Modus teilen sich aus Platzgründen ein EEPROM-Byte. Alte gültige V3-Konfigurationen mit nur einem `UHR`-Wert werden dadurch automatisch als Regionalmodus `OST` interpretiert.
+
+Der Datensatz enthält Magic-Wert, Versionsnummer, Werteprüfung und Prüfsumme. Bei einem ungültigen Datensatz werden Defaults geladen und wieder gespeichert.
+
+Zum Schreiben wird `eeprom_update_block()` verwendet. Aus Flash-Platzgründen erfolgt aktuell **keine zusätzliche Readback-Verifikation direkt nach dem Schreiben**.
+
+### Defaults
+
+| Einstellung | Default |
+|---|---|
+| `CAL` | `+61 ppm` |
+| `DST` | `OFF` |
+| `ES IST` | `ON` |
+| `UHR` | `EXACT` |
+| `REG` | `OST` |
+| `NIGHT` | `OFF` |
+| Nacht AUS | `23:00` |
+| Nacht AN | `06:00` |
+| `DEMO` | `OFF`, nicht persistent |
+| LED-Test | `OFF`, nicht persistent |
+
+---
+
+## 16. Display-Technik
+
+Die Matrix besteht aus 12 Spalten und 10 Zeilen.
+
+Ein neues Bild wird zunächst in `render[12]` aufgebaut. `publish_render()` kopiert es in einem kurzen interruptgeschützten Abschnitt in den Frontbuffer `led[12]`. Die Multiplex-ISR sieht dadurch keine halb aktualisierten 16-Bit-Spaltenwerte.
+
+Timer1 übernimmt das schnelle Matrix-Multiplexing. Timer2 läuft asynchron am 32,768-kHz-Uhrenquarz und liefert den Sekundentakt.
+
+---
+
+## 17. Projektbaum
+
+Die für V2 relevanten Dateien sind so aufgeteilt:
+
+```text
+Wordclock/
+├── WORDCLOCK_V2.md
+├── Wordclock_geaendert/
+│   ├── main.c                 AVR-Integration, Pins, ISR, Rendering
+│   ├── wordclock_logic.c/.h   Wortzeit und Regionalmodi
+│   ├── clock_core.c/.h        Uhr, Kalender, DST, ppm-Korrektur
+│   ├── menu.c/.h              Menüzustandsmaschine
+│   ├── button_input.c/.h      Entprellung und Kurz-/Langdruck
+│   ├── display_control.c/.h   Nachtmodus, Demo, UHR-Sichtbarkeit
+│   ├── config_eeprom.c/.h     Defaults und EEPROM-Persistenz
+│   ├── wordclock_settings.h   gemeinsame Einstellungs-Enums
+│   └── default/
+│       └── Makefile           AVR-Build für ATmega8
+│
+├── tests/
+│   ├── test_wordclock_logic.c
+│   ├── test_clock_core.c
+│   ├── test_menu.c
+│   ├── test_display_control.c
+│   └── test_button_input.c
+│
+└── .github/
+    └── workflows/
+        └── avr-build.yml      Host-Tests + AVR-Build + Artefakt
+```
+
+### Laufzeit-Abhängigkeiten
+
+```text
+32,768-kHz-Quarz
+       │
+       ▼
+    Timer2 ──────────────► clock_core
+                              │
+                              ├──► Datum / DST / ppm
+                              │
+Taster ─► button_input ─► menu
+                              │
+                              ▼
+                        Einstellungen
+                              │
+                              ├──► config_eeprom
+                              │
+                              ▼
+                       wordclock_logic
+                              │
+                              ▼
+                           render
+                              │
+                              ▼
+                       Frontbuffer led[]
+                              │
+                              ▼
+                           Timer1
+                              │
+                              ▼
+                      4094 + LED-Matrix
+```
+
+---
+
+## 18. Tests und CI
+
+Fünf Host-Testgruppen laufen auf jedem CI-Build:
+
+1. Wortzeitlogik
+2. Uhr-/Kalenderkern
+3. Menü
+4. Displaysteuerung
+5. Tasterauswertung
+
+Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi, Menü-Wraparound, Nachtmodus und Tasterereignisse.
+
+Anschließend baut GitHub Actions die AVR-Firmware für `atmega8`. Bei Erfolg werden `main.hex` und `main.eep` als Artefakt `wordclock-atmega8` bereitgestellt.
+
+---
+
+## 19. Lokaler Build und Flashen
+
+AVR-Build:
+
+```sh
+cd Wordclock_geaendert/default
+make clean
+make
+```
+
+Für die normale Aktualisierung der Uhr wird nur das Flash-HEX benötigt:
+
+```text
+main.hex
+```
+
+Die Uhr wird per USBasp programmiert. EEPROM, Fuses und Lockbits sollten bei einem normalen Firmwareupdate nicht verändert werden.
+
+---
+
+## 20. Repository-Workflow
+
+- `main` – bisherige stabile Ausgangsversion
+- `feature/wordclock-v2` – aktuelle V2-Entwicklung
+- Pull Request `#1` bleibt bis zum Hardwareabgleich als Draft geöffnet
+
+Generierte Dateien wie `.o`, `.elf`, `.hex`, `.eep` und `.d` werden nicht als normale Quellartefakte versioniert. Die fertigen HEX-/EEP-Dateien kommen aus GitHub Actions.
+
+---
+
+## 21. Noch praktisch zu prüfen
+
+Softwareseitig sind die wesentlichen V2-Funktionen integriert. Auf der realen Uhr sollten insbesondere noch praktisch geprüft werden:
+
+- Verdrahtung und Helligkeit der vier Minuten-LEDs
+- USBasp-Programmierung mit LED 4 an `PB5/SCK`
+- alle Regionalmodi auf der echten Frontplatte
+- Menülesbarkeit und 3×5-Schrift auf der realen Matrix
+- Nachtmodus und LED-Test auf der Hardware
+- Langzeit-Gangabweichung mit dem aktuellen `+61 ppm`-Default
+
+---
+
+## 22. Grundprinzip
+
+Die interne Uhrzeit ist die Quelle der Wahrheit.
+
+Anzeigeoptionen wie `ES IST`, `UHR`, Regionalmodus, Demo oder Nachtmodus verändern die interne Zeit nicht. Sie bestimmen ausschließlich, wie die vorhandene Zeit dargestellt wird.
