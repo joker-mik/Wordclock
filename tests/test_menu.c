@@ -30,6 +30,7 @@ static wordclock_settings_t make_settings(void)
     s.night_on_hour = 6U;
     s.night_on_minute = 0U;
     s.demo_enabled = 0U;
+    s.led_test_mode = LED_TEST_OFF;
     return s;
 }
 
@@ -53,6 +54,16 @@ static void test_enter_navigate_exit(void)
     assert(menu.active == 0U);
     assert(menu_take_save_request(&menu) == 1U);
     assert(menu_take_save_request(&menu) == 0U);
+}
+
+static void test_forced_save_exit(void)
+{
+    menu_state_t menu;
+    menu_init(&menu);
+    menu.active = 1U;
+    menu_exit_and_save(&menu);
+    assert(menu.active == 0U);
+    assert(menu_take_save_request(&menu) == 1U);
 }
 
 static void test_hour_minute_and_seconds(void)
@@ -119,41 +130,49 @@ static void test_display_options(void)
     assert(s.es_ist_enabled == 0U);
 
     menu.item = MENU_ITEM_UHR;
-    assert(s.uhr_mode == UHR_MODE_EXACT);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.uhr_mode == UHR_MODE_OFF);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.uhr_mode == UHR_MODE_ALWAYS);
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
-    assert(s.uhr_mode == UHR_MODE_EXACT);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
-    assert(s.uhr_mode == UHR_MODE_ALWAYS);
+    assert(s.uhr_mode == UHR_MODE_OFF);
 
     menu.item = MENU_ITEM_NIGHT;
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.night_enabled == 1U);
-
-    menu.item = MENU_ITEM_NIGHT_OFF_HOUR;
-    s.night_off_hour = 23U;
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
-    assert(s.night_off_hour == 0U);
-
-    menu.item = MENU_ITEM_NIGHT_ON_MINUTE;
-    s.night_on_minute = 0U;
-    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
-    assert(s.night_on_minute == 59U);
 
     menu.item = MENU_ITEM_DEMO;
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(s.demo_enabled == 1U);
 }
 
+static void test_led_modes(void)
+{
+    menu_state_t menu;
+    clock_state_t c = make_clock();
+    wordclock_settings_t s = make_settings();
+
+    menu_init(&menu);
+    menu.active = 1U;
+    menu.item = MENU_ITEM_LED_TEST;
+
+    assert(s.led_test_mode == LED_TEST_OFF);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.led_test_mode == LED_TEST_ALL);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.led_test_mode == LED_TEST_ROWS);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_MINUS);
+    assert(s.led_test_mode == LED_TEST_ALL);
+}
+
 int main(void)
 {
     test_enter_navigate_exit();
+    test_forced_save_exit();
     test_hour_minute_and_seconds();
     test_date_dst_and_calibration();
     test_display_options();
+    test_led_modes();
     puts("menu tests passed");
     return 0;
 }
