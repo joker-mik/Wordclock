@@ -25,32 +25,27 @@ static void adjust_value(menu_item_t item, clock_state_t *clock,
                 wrap_inc_u8(clock->hour, 0U, 23U) :
                 wrap_dec_u8(clock->hour, 0U, 23U);
             break;
-
         case MENU_ITEM_MINUTE:
             clock->minute = (direction > 0) ?
                 wrap_inc_u8(clock->minute, 0U, 59U) :
                 wrap_dec_u8(clock->minute, 0U, 59U);
             break;
-
         case MENU_ITEM_SECOND:
             clock->second = 0U;
             clock->correction_accumulator = 0L;
             break;
-
         case MENU_ITEM_DAY:
             max_day = clock_days_in_month(clock->year, clock->month);
             clock->day = (direction > 0) ?
                 wrap_inc_u8(clock->day, 1U, max_day) :
                 wrap_dec_u8(clock->day, 1U, max_day);
             break;
-
         case MENU_ITEM_MONTH:
             clock->month = (direction > 0) ?
                 wrap_inc_u8(clock->month, 1U, 12U) :
                 wrap_dec_u8(clock->month, 1U, 12U);
             clock_normalize_date(clock);
             break;
-
         case MENU_ITEM_YEAR:
             if (direction > 0)
                 clock->year = (clock->year >= 2099U) ? 2000U : (uint16_t)(clock->year + 1U);
@@ -58,13 +53,11 @@ static void adjust_value(menu_item_t item, clock_state_t *clock,
                 clock->year = (clock->year <= 2000U) ? 2099U : (uint16_t)(clock->year - 1U);
             clock_normalize_date(clock);
             break;
-
         case MENU_ITEM_DST:
             clock->dst_enabled = (uint8_t)!clock->dst_enabled;
             if (!clock->dst_enabled)
                 clock->dst_active = 0U;
             break;
-
         case MENU_ITEM_CAL:
             if (direction > 0 && clock->correction_ppm < CAL_MAX_PPM)
                 clock->correction_ppm++;
@@ -72,11 +65,9 @@ static void adjust_value(menu_item_t item, clock_state_t *clock,
                 clock->correction_ppm--;
             clock->correction_accumulator = 0L;
             break;
-
         case MENU_ITEM_ES_IST:
             settings->es_ist_enabled = (uint8_t)!settings->es_ist_enabled;
             break;
-
         case MENU_ITEM_UHR:
             if (direction > 0)
                 settings->uhr_mode = (uint8_t)((settings->uhr_mode + 1U) % (uint8_t)UHR_MODE_COUNT);
@@ -84,39 +75,39 @@ static void adjust_value(menu_item_t item, clock_state_t *clock,
                 settings->uhr_mode = (settings->uhr_mode == 0U) ?
                     (uint8_t)(UHR_MODE_COUNT - 1U) : (uint8_t)(settings->uhr_mode - 1U);
             break;
-
         case MENU_ITEM_NIGHT:
             settings->night_enabled = (uint8_t)!settings->night_enabled;
             break;
-
         case MENU_ITEM_NIGHT_OFF_HOUR:
             settings->night_off_hour = (direction > 0) ?
                 wrap_inc_u8(settings->night_off_hour, 0U, 23U) :
                 wrap_dec_u8(settings->night_off_hour, 0U, 23U);
             break;
-
         case MENU_ITEM_NIGHT_OFF_MINUTE:
             settings->night_off_minute = (direction > 0) ?
                 wrap_inc_u8(settings->night_off_minute, 0U, 59U) :
                 wrap_dec_u8(settings->night_off_minute, 0U, 59U);
             break;
-
         case MENU_ITEM_NIGHT_ON_HOUR:
             settings->night_on_hour = (direction > 0) ?
                 wrap_inc_u8(settings->night_on_hour, 0U, 23U) :
                 wrap_dec_u8(settings->night_on_hour, 0U, 23U);
             break;
-
         case MENU_ITEM_NIGHT_ON_MINUTE:
             settings->night_on_minute = (direction > 0) ?
                 wrap_inc_u8(settings->night_on_minute, 0U, 59U) :
                 wrap_dec_u8(settings->night_on_minute, 0U, 59U);
             break;
-
         case MENU_ITEM_DEMO:
             settings->demo_enabled = (uint8_t)!settings->demo_enabled;
             break;
-
+        case MENU_ITEM_LED_TEST:
+            if (direction > 0)
+                settings->led_test_mode = (uint8_t)((settings->led_test_mode + 1U) % (uint8_t)LED_TEST_COUNT);
+            else
+                settings->led_test_mode = (settings->led_test_mode == 0U) ?
+                    (uint8_t)(LED_TEST_COUNT - 1U) : (uint8_t)(settings->led_test_mode - 1U);
+            break;
         default:
             break;
     }
@@ -127,6 +118,12 @@ void menu_init(menu_state_t *menu)
     menu->active = 0U;
     menu->save_requested = 0U;
     menu->item = MENU_ITEM_HOUR;
+}
+
+void menu_exit_and_save(menu_state_t *menu)
+{
+    menu->active = 0U;
+    menu->save_requested = 1U;
 }
 
 void menu_handle_event(menu_state_t *menu, clock_state_t *clock,
@@ -145,8 +142,7 @@ void menu_handle_event(menu_state_t *menu, clock_state_t *clock,
 
     if (event == MENU_EVENT_LONG_OK)
     {
-        menu->active = 0U;
-        menu->save_requested = 1U;
+        menu_exit_and_save(menu);
         return;
     }
 
@@ -174,7 +170,7 @@ const char *menu_item_label(menu_item_t item)
     static const char * const labels[MENU_ITEM_COUNT] =
     {
         "H", "MIN", "SEC", "DAY", "MON", "YR", "DST", "CAL",
-        "ES", "UHR", "NIGHT", "OFFH", "OFFM", "ONH", "ONM", "DEMO"
+        "ES", "UHR", "NGT", "OFH", "OFM", "ONH", "ONM", "DEM", "LED"
     };
 
     if ((uint8_t)item >= (uint8_t)MENU_ITEM_COUNT)
@@ -203,6 +199,7 @@ int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
         case MENU_ITEM_NIGHT_ON_HOUR:    return (int16_t)settings->night_on_hour;
         case MENU_ITEM_NIGHT_ON_MINUTE:  return (int16_t)settings->night_on_minute;
         case MENU_ITEM_DEMO:             return (int16_t)settings->demo_enabled;
+        case MENU_ITEM_LED_TEST:         return (int16_t)settings->led_test_mode;
         default:                         return 0;
     }
 }
