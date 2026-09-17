@@ -15,6 +15,8 @@ Implementiert und auf `main` integriert sind unter anderem:
 - drei reale Taster an `PD0`, `PD1`, `PD2`
 - kurzer `OK`-Druck zeigt die Sekunden für 5 Sekunden
 - langer `OK`-Druck öffnet das Einstellmenü
+- Auto-Repeat für `PLUS` und `MINUS`: nach ungefähr 0,5 s Halten etwa 4 Schritte pro Sekunde
+- bei `CAL`: Einzelklick `±1 ppm`, gehaltene Taste `±10 ppm` je Auto-Repeat-Schritt
 - vier Minuten-LEDs für Restminuten 1 bis 4
 - regionale Wortzeitmodi `OST`, `WES`, `RUH`, `SCH`, `ZUF`
 - `ZWANZIG` für die Rhein-Ruhr-Sprechweise bei :20 und :40
@@ -30,13 +32,13 @@ Implementiert und auf `main` integriert sind unter anderem:
 Der aktuelle geprüfte AVR-Build des Root-Aufbaus benötigt:
 
 ```text
-Program: 5906 / 8192 Byte
-Reserve: 2286 Byte
-Data:     260 / 1024 Byte
+Program: 6262 / 8192 Byte
+Reserve: 1930 Byte
+Data:     262 / 1024 Byte
 EEPROM:    14 Byte
 ```
 
-Der Flash des ATmega8 besitzt damit wieder deutliche Reserve. Die Wortmasken werden kompakt über eine gemeinsame `set_word()`-Routine gesetzt, statt jedes Wort als Folge einzelner Spaltenoperationen zu expandieren. Neue Funktionen sollten trotzdem immer gegen die tatsächliche Buildgröße geprüft werden.
+Der Flash des ATmega8 besitzt damit weiterhin Reserve. Die Wortmasken werden kompakt über eine gemeinsame `set_word()`-Routine gesetzt, statt jedes Wort als Folge einzelner Spaltenoperationen zu expandieren. Neue Funktionen sollten trotzdem immer gegen die tatsächliche Buildgröße geprüft werden.
 
 ---
 
@@ -134,9 +136,12 @@ Solange ein Menüpunkt nur ausgewählt ist:
 
 Während ein Menüpunkt bearbeitet wird:
 
-- `PLUS` / `MINUS` → Wert ändern
+- `PLUS` / `MINUS` kurz → Wert um einen Schritt ändern
+- `PLUS` / `MINUS` halten → nach ungefähr 0,5 s Auto-Repeat mit etwa 4 Schritten pro Sekunde
 - `OK` kurz → nächstes Feld; beim letzten Feld Bearbeitung beenden
 - `OK` lang → Menü verlassen und Speichern anfordern
+
+Der Auto-Repeat ist bewusst langsam genug, damit sich beispielsweise Stunde und Minute kontrolliert einstellen lassen. Eine Ausnahme ist `CAL`: Dort bleibt ein kurzer Tastendruck bei `±1 ppm`, während jeder Auto-Repeat-Schritt beim Halten `±10 ppm` verändert. So können große Korrekturen schnell angefahren und anschließend mit Einzelklicks fein eingestellt werden.
 
 Nach ungefähr 30 Sekunden ohne Bedienung wird das Menü ebenfalls beendet und gespeichert.
 
@@ -162,7 +167,7 @@ MENÜ
 │   └── 00 / 01
 │
 ├── CAL  Gangkorrektur
-│   └── -999..+999 ppm
+│   └── -999..+999 ppm; kurz ±1, halten ±10 je Repeat
 │
 ├── ES   "ES IST" anzeigen
 │   └── 00 / 01
@@ -243,26 +248,77 @@ Die Sonderform ist explizit berücksichtigt:
 
 ## 6. Regionalmodi
 
-Der Menüpunkt `REG` bietet fünf Modi. Die Sprachkonzepte orientieren sich an den gebräuchlichen deutschen Word-Clock-Varianten, unter anderem an der Übersicht auf Mikrocontroller.net: <https://www.mikrocontroller.net/articles/Word_Clock>.
+Der Menüpunkt `REG` bietet fünf Modi. Die Sprachkonzepte orientieren sich an den gebräuchlichen deutschen Word-Clock-Varianten, unter anderem an der Übersicht auf Mikrocontroller.net: <https://www.mikrocontroller.net/articles/Word_Clock>. Maßgeblich für die tatsächliche Anzeige ist die in `wordclock_logic.c` implementierte Logik.
 
 | Label | Modus | Verhalten |
 |---|---|---|
-| `OST` | Ostdeutsche Sprechweise | bei :15 `VIERTEL` zur nächsten Stunde, bei :45 `DREIVIERTEL` |
+| `OST` | Ostdeutsche Sprechweise | bei :15 `VIERTEL` zur nächsten Stunde, bei :45 `DREIVIERTEL`; :20/:40 über `ZEHN VOR/NACH HALB` |
 | `WES` | West | bei :15 `VIERTEL NACH`, bei :45 `VIERTEL VOR`; :20/:40 über `ZEHN VOR/NACH HALB` |
-| `RUH` | Rhein-Ruhr | wie West bei :15/:45; zusätzlich :20 `ZWANZIG NACH` zur aktuellen Stunde und :40 `ZWANZIG VOR` zur nächsten Stunde |
-| `SCH` | Schwaben | aktuell gleiche :15/:45- und :20/:40-Grundlogik wie `WES` |
+| `RUH` | Rhein-Ruhr | wie West bei :15/:45; :20 `ZWANZIG NACH` zur aktuellen Stunde und :40 `ZWANZIG VOR` zur nächsten Stunde |
+| `SCH` | Schwaben | aktuell dieselbe :15/:45- und :20/:40-Grundlogik wie `WES` |
 | `ZUF` | Zufall | wählt deterministisch zwischen den vier Regionalmodi |
 
-Beispiele für `RUH`:
+Die Unterschiede werden bei `01:xx` besonders gut sichtbar:
+
+| Uhrzeit | `OST` | `WES` | `RUH` | `SCH` |
+|---|---|---|---|---|
+| 01:05 | FÜNF NACH EINS | FÜNF NACH EINS | FÜNF NACH EINS | FÜNF NACH EINS |
+| 01:10 | ZEHN NACH EINS | ZEHN NACH EINS | ZEHN NACH EINS | ZEHN NACH EINS |
+| 01:15 | VIERTEL ZWEI | VIERTEL NACH EINS | VIERTEL NACH EINS | VIERTEL NACH EINS |
+| 01:20 | ZEHN VOR HALB ZWEI | ZEHN VOR HALB ZWEI | ZWANZIG NACH EINS | ZEHN VOR HALB ZWEI |
+| 01:25 | FÜNF VOR HALB ZWEI | FÜNF VOR HALB ZWEI | FÜNF VOR HALB ZWEI | FÜNF VOR HALB ZWEI |
+| 01:30 | HALB ZWEI | HALB ZWEI | HALB ZWEI | HALB ZWEI |
+| 01:35 | FÜNF NACH HALB ZWEI | FÜNF NACH HALB ZWEI | FÜNF NACH HALB ZWEI | FÜNF NACH HALB ZWEI |
+| 01:40 | ZEHN NACH HALB ZWEI | ZEHN NACH HALB ZWEI | ZWANZIG VOR ZWEI | ZEHN NACH HALB ZWEI |
+| 01:45 | DREIVIERTEL ZWEI | VIERTEL VOR ZWEI | VIERTEL VOR ZWEI | VIERTEL VOR ZWEI |
+| 01:50 | ZEHN VOR ZWEI | ZEHN VOR ZWEI | ZEHN VOR ZWEI | ZEHN VOR ZWEI |
+| 01:55 | FÜNF VOR ZWEI | FÜNF VOR ZWEI | FÜNF VOR ZWEI | FÜNF VOR ZWEI |
+
+### Beispiele je Sprachmodus
+
+**OST – Ostdeutsche Sprechweise**
+
+```text
+01:15 → VIERTEL ZWEI
+01:20 → ZEHN VOR HALB ZWEI
+01:30 → HALB ZWEI
+01:40 → ZEHN NACH HALB ZWEI
+01:45 → DREIVIERTEL ZWEI
+```
+
+**WES – West**
+
+```text
+01:15 → VIERTEL NACH EINS
+01:20 → ZEHN VOR HALB ZWEI
+01:30 → HALB ZWEI
+01:40 → ZEHN NACH HALB ZWEI
+01:45 → VIERTEL VOR ZWEI
+```
+
+**RUH – Rhein-Ruhr**
 
 ```text
 01:15 → VIERTEL NACH EINS
 01:20 → ZWANZIG NACH EINS
+01:30 → HALB ZWEI
 01:40 → ZWANZIG VOR ZWEI
 01:45 → VIERTEL VOR ZWEI
 ```
 
-`ZUF` verwendet keine echte Zufallsquelle. Die Auswahl wird aus Stunde, Fünf-Minuten-Block und Kalendertag gebildet und ist damit reproduzierbar.
+**SCH – Schwaben**
+
+```text
+01:15 → VIERTEL NACH EINS
+01:20 → ZEHN VOR HALB ZWEI
+01:30 → HALB ZWEI
+01:40 → ZEHN NACH HALB ZWEI
+01:45 → VIERTEL VOR ZWEI
+```
+
+`SCH` bildet damit aktuell bewusst dieselbe Grundlogik wie `WES` ab. Die Bezeichnung ist ein auswählbarer Regionalmodus; eine weitergehende schwäbische Sonderlogik ist derzeit nicht implementiert.
+
+`ZUF` verwendet keine echte Zufallsquelle. Die Auswahl wird aus Stunde, Fünf-Minuten-Block und Kalendertag gebildet und ist damit reproduzierbar. Dadurch kann innerhalb einer Stunde je nach Fünf-Minuten-Block ein anderer der vier Sprachmodi verwendet werden; für `ZUF` gibt es deshalb keine feste Beispieltabelle.
 
 Default ist `OST`.
 
@@ -347,12 +403,25 @@ Die Gangkorrektur arbeitet in ppm.
 
 - positiver Wert → Software-Uhr läuft etwas schneller
 - negativer Wert → Software-Uhr läuft etwas langsamer
+- Wertebereich → `-999..+999 ppm`
 
 Aktueller Default:
 
 ```text
 CAL = +61 ppm
 ```
+
+Die Bedienung kombiniert schnelle Grob- und genaue Feineinstellung:
+
+```text
+PLUS kurz   → +1 ppm
+MINUS kurz  → -1 ppm
+PLUS halten → nach ca. 0,5 s +10 ppm je Repeat
+MINUS halten→ nach ca. 0,5 s -10 ppm je Repeat
+Repeat      → ca. 4 Schritte pro Sekunde
+```
+
+Beispiel: Von `+61 ppm` auf ungefähr `+201 ppm` kann die Taste gehalten werden, bis der Zielbereich erreicht ist. Anschließend lässt sich der Wert mit kurzen Tastendrücken wieder in `1-ppm`-Schritten exakt einstellen. An den Grenzen `-999` und `+999 ppm` wird nicht darüber hinausgezählt.
 
 Die Korrektur erfolgt softwareseitig über einen Fehlerakkumulator. Der 32,768-kHz-Quarz wird dabei nicht umprogrammiert.
 
@@ -469,7 +538,7 @@ Wordclock/
 ├── wordclock_logic.c/.h       Wortzeit und Regionalmodi
 ├── clock_core.c/.h            Uhr, Kalender, DST, ppm-Korrektur
 ├── menu.c/.h                  Menüzustandsmaschine
-├── button_input.c/.h          Entprellung und Kurz-/Langdruck
+├── button_input.c/.h          Entprellung, Kurz-/Langdruck und Auto-Repeat
 ├── display_control.c/.h       Nachtmodus, Demo, UHR-Sichtbarkeit
 ├── config_eeprom.c/.h         Defaults und EEPROM-Persistenz
 ├── wordclock_settings.h       gemeinsame Einstellungs-Enums
@@ -535,11 +604,13 @@ Fünf Host-Testgruppen laufen auf jedem CI-Build:
 4. Displaysteuerung
 5. Tasterauswertung
 
-Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi einschließlich Rhein-Ruhr-`:20`/`:40`, Menü-Wraparound, Nachtmodus und Tasterereignisse.
+Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi einschließlich Rhein-Ruhr-`:20`/`:40`, Menü-Wraparound, Nachtmodus sowie Tasterentprellung und Auto-Repeat.
+
+Die Tastertests prüfen dabei insbesondere, dass ein kurzer Druck genau einen Schritt auslöst, Auto-Repeat erst nach der Halteverzögerung startet und anschließend ungefähr vier Ereignisse pro Sekunde erzeugt. Normale und gehaltene `PLUS`-/`MINUS`-Ereignisse werden getrennt behandelt, damit `CAL` beim Halten in 10-ppm-Schritten beschleunigt werden kann.
 
 Anschließend baut GitHub Actions die AVR-Firmware für `atmega8`. Bei Erfolg werden `main.hex` und `main.eep` als Artefakt `wordclock-atmega8` bereitgestellt.
 
-Der aktuelle Root-Aufbau wurde vollständig durch GitHub Actions geprüft: alle fünf Host-Testgruppen, AVR-Build und Artefakt-Upload waren erfolgreich. Der dabei gemessene Programmverbrauch beträgt 5906 Byte Flash bei 260 Byte RAM.
+Der aktuelle Root-Aufbau wurde vollständig durch GitHub Actions geprüft: alle fünf Host-Testgruppen, AVR-Build und Artefakt-Upload waren erfolgreich. Der aktuelle Programmverbrauch beträgt **6262 Byte Flash bei 262 Byte RAM und 14 Byte EEPROM**.
 
 ---
 
@@ -574,6 +645,9 @@ Die Uhr wird per USBasp programmiert. EEPROM, Fuses und Lockbits sollten bei ein
 - `main` enthält die aktuelle Wordclock-V2-Firmware.
 - Pull Request `#1` integrierte die V2-Struktur in `main`.
 - Pull Request `#2` ergänzte die Rhein-Ruhr-`ZWANZIG`-Logik und die speichersparende Wortdarstellung.
+- Pull Request `#3` ergänzte Auto-Repeat für `PLUS` und `MINUS`.
+- Pull Request `#4` reduzierte den Auto-Repeat auf ungefähr 4 Schritte pro Sekunde für eine kontrollierbare Bedienung.
+- Pull Request `#5` ergänzte getrennte Repeat-Ereignisse und beschleunigt `CAL` beim Halten auf 10-ppm-Schritte.
 - Die aktive Firmware liegt direkt im Repository-Hauptverzeichnis.
 - Historische Versionen und nicht mehr aktive Projektdateien liegen unter `Archiv/`.
 - Frontplatten- und Layoutdateien liegen unter `Layout/`.
@@ -591,6 +665,7 @@ Softwareseitig sind die wesentlichen V2-Funktionen integriert. Auf der realen Uh
 - alle Regionalmodi auf der echten Frontplatte
 - insbesondere `ZWANZIG NACH` bei :20 und `ZWANZIG VOR` bei :40 im `RUH`-Modus
 - Menülesbarkeit und 3×5-Schrift auf der realen Matrix
+- Auto-Repeat-Geschwindigkeit bei Uhrzeit/Datum sowie 10-ppm-Schritte bei gehaltenem Taster im `CAL`-Menü
 - Nachtmodus und LED-Test auf der Hardware
 - Langzeit-Gangabweichung mit dem aktuellen `+61 ppm`-Default
 
