@@ -5,10 +5,16 @@ void wordclock_build_view_mode(uint8_t hour, uint8_t minute, uint8_t mode,
 {
     uint8_t block = (uint8_t)(minute / 5U);
     uint8_t h = (uint8_t)(hour % 12U);
-    wordclock_phrase_t phrase = (wordclock_phrase_t)block;
+    uint8_t phrase = block;
 
     if (mode == WORD_MODE_RANDOM)
         mode = (uint8_t)((hour + block + random_seed) & 3U);
+
+    if (mode == WORD_MODE_RUHR)
+    {
+        if (block == 4U) phrase = WC_TWENTY_AFTER;
+        else if (block == 8U) phrase = WC_TWENTY_BEFORE;
+    }
 
     if (mode != WORD_MODE_OST)
     {
@@ -19,7 +25,7 @@ void wordclock_build_view_mode(uint8_t hour, uint8_t minute, uint8_t mode,
     view->minute_leds = (uint8_t)(minute % 5U);
     view->phrase = phrase;
 
-    if (block >= 4U || phrase == WC_QUARTER_NEXT)
+    if ((block >= 4U && phrase != WC_TWENTY_AFTER) || phrase == WC_QUARTER_NEXT)
         h = (uint8_t)((h + 1U) % 12U);
 
     view->display_hour = (h == 0U) ? 12U : h;
