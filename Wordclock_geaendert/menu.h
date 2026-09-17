@@ -7,21 +7,13 @@
 
 typedef enum
 {
-    MENU_ITEM_HOUR = 0,
-    MENU_ITEM_MINUTE,
-    MENU_ITEM_SECOND,
-    MENU_ITEM_DAY,
-    MENU_ITEM_MONTH,
-    MENU_ITEM_YEAR,
+    MENU_ITEM_TIME = 0,
+    MENU_ITEM_DATE,
     MENU_ITEM_DST,
     MENU_ITEM_CAL,
     MENU_ITEM_ES_IST,
     MENU_ITEM_UHR,
     MENU_ITEM_NIGHT,
-    MENU_ITEM_NIGHT_OFF_HOUR,
-    MENU_ITEM_NIGHT_OFF_MINUTE,
-    MENU_ITEM_NIGHT_ON_HOUR,
-    MENU_ITEM_NIGHT_ON_MINUTE,
     MENU_ITEM_DEMO,
     MENU_ITEM_LED_TEST,
     MENU_ITEM_COUNT
@@ -40,6 +32,7 @@ typedef struct
 {
     uint8_t active;
     uint8_t editing;
+    uint8_t field;
     uint8_t save_requested;
     menu_item_t item;
 } menu_state_t;
