@@ -27,7 +27,7 @@ typedef enum
 
 typedef struct
 {
-    uint8_t phrase;
+    wordclock_phrase_t phrase;
     uint8_t display_hour;
     uint8_t minute_leds;
     uint8_t use_ein;
