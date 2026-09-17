@@ -212,10 +212,10 @@ const char *menu_region_label(uint8_t word_mode)
 {
     static const char * const labels[WORD_MODE_COUNT] =
     {
-        "OSS", "WES", "RUH", "SCH", "ZUF"
+        "OST", "WES", "RUH", "SHW", "ZUF"
     };
 
-    if (word_mode >= (uint8_t)WORD_MODE_COUNT) return "OSS";
+    if (word_mode >= (uint8_t)WORD_MODE_COUNT) return "OST";
     return labels[word_mode];
 }
 
