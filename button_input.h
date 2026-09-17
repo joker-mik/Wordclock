@@ -9,9 +9,7 @@ typedef enum
     BUTTON_EVENT_MINUS,
     BUTTON_EVENT_OK_SHORT,
     BUTTON_EVENT_OK_LONG,
-    BUTTON_EVENT_PLUS,
-    BUTTON_EVENT_MINUS_REPEAT,
-    BUTTON_EVENT_PLUS_REPEAT
+    BUTTON_EVENT_PLUS
 } button_event_t;
 
 typedef struct
@@ -41,7 +39,7 @@ void button_input_init(button_input_t *buttons,
 /*
  * Call at approximately 100 Hz.
  * Inputs are logical pressed states (1 = pressed, 0 = released).
- * Minus/plus emit once when pressed, then repeat after about 0.5 s while held.
+ * Minus/plus emit once when pressed, then auto-repeat after about 0.5 s.
  * OK emits short on release or long after about 1 s.
  */
 button_event_t button_input_sample(button_input_t *buttons,
