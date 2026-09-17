@@ -30,6 +30,7 @@
 #define BUTTON_PLUS     (!(PIND & (1<<2)))
 
 #define MENU_TIMEOUT_SECONDS 30U
+#define SECONDS_DISPLAY_SECONDS 5U
 
 #define CLEAR_ALL            render[0]=0; render[1]=0; render[2]=0; render[3]=0; render[4]=0; render[5]=0; render[6]=0; render[7]=0; render[8]=0; render[9]=0; render[10]=0; render[11]=0
 #define WORD_ES_IST           render[0]|=1; render[1]|=1; render[3]|=1; render[4]|=1; render[5]|=1
@@ -78,6 +79,7 @@ static button_input_t button_state;
 static uint16 demo_minute;
 static uint8 startup_seconds;
 static uint8 menu_idle_seconds;
+static uint8 seconds_display_seconds;
 static uint8 led_test_step;
 
 static void publish_render(void)
@@ -333,6 +335,13 @@ static void draw_time(void)
         return;
     }
 
+    if (seconds_display_seconds > 0U)
+    {
+        draw_two_digits(clock_state.second);
+        publish_render();
+        return;
+    }
+
     if (settings.demo_enabled)
     {
         display_demo_time(demo_minute, &demo_hour, &demo_min);
@@ -391,8 +400,13 @@ static void handle_button_event(button_event_t event)
 
     if (!menu_state.active)
     {
-        if (event == BUTTON_EVENT_OK_LONG)
+        if (event == BUTTON_EVENT_OK_SHORT)
         {
+            seconds_display_seconds = SECONDS_DISPLAY_SECONDS;
+        }
+        else if (event == BUTTON_EVENT_OK_LONG)
+        {
+            seconds_display_seconds = 0U;
             menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_LONG_OK);
             menu_idle_seconds = 0U;
         }
@@ -447,6 +461,7 @@ int main(void)
 
     startup_seconds = 3U;
     menu_idle_seconds = 0U;
+    seconds_display_seconds = 0U;
     led_test_step = 0U;
     demo_minute = display_demo_start_minute(&clock_state);
     draw_time();
@@ -473,7 +488,11 @@ int main(void)
                     save_if_requested();
                 }
             }
-            else if (settings.demo_enabled) demo_minute = display_demo_advance(demo_minute);
+            else
+            {
+                if (seconds_display_seconds > 0U) seconds_display_seconds--;
+                if (settings.demo_enabled) demo_minute = display_demo_advance(demo_minute);
+            }
             draw_time();
         }
 
