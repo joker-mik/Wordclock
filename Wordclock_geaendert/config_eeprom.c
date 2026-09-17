@@ -43,8 +43,8 @@ static uint8_t config_record_valid(const config_record_t *record)
     if (record->magic != CONFIG_MAGIC || record->version != CONFIG_VERSION)
         return 0U;
     if (record->dst_enabled > 1U || record->es_ist_enabled > 1U ||
-        (record->uhr_mode & CONFIG_UHR_MASK) >= (uint8_t)UHR_MODE_COUNT ||
-        (record->uhr_mode >> CONFIG_WORD_SHIFT) >= (uint8_t)WORD_MODE_COUNT ||
+        (record->uhr_mode & CONFIG_UHR_MASK) == CONFIG_UHR_MASK ||
+        record->uhr_mode >= ((uint8_t)WORD_MODE_COUNT << CONFIG_WORD_SHIFT) ||
         record->night_enabled > 1U)
         return 0U;
     if (record->correction_ppm < CONFIG_CAL_MIN_PPM ||
