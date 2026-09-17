@@ -85,6 +85,7 @@ static void config_apply_defaults(clock_state_t *clock, wordclock_settings_t *se
     settings->night_on_hour = CONFIG_DEFAULT_NIGHT_ON_HOUR;
     settings->night_on_minute = CONFIG_DEFAULT_NIGHT_ON_MINUTE;
     settings->demo_enabled = 0U;
+    settings->led_test_mode = LED_TEST_OFF;
 }
 
 uint8_t config_eeprom_save(const clock_state_t *clock, const wordclock_settings_t *settings)
@@ -137,5 +138,6 @@ uint8_t config_eeprom_load(clock_state_t *clock, wordclock_settings_t *settings)
     settings->night_on_hour = record.night_on_hour;
     settings->night_on_minute = record.night_on_minute;
     settings->demo_enabled = 0U;
+    settings->led_test_mode = LED_TEST_OFF;
     return 1U;
 }
