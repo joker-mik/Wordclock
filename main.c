@@ -433,6 +433,14 @@ static void save_if_requested(void)
         (void)config_eeprom_save(&clock_state, &settings);
 }
 
+static void handle_menu_adjust(menu_event_t event, uint8 repeat)
+{
+    uint8 count = (uint8)((repeat && menu_state.editing &&
+                           menu_state.item == MENU_ITEM_CAL) ? 10U : 1U);
+    while (count-- > 0U)
+        menu_handle_event(&menu_state, &clock_state, &settings, event);
+}
+
 static void handle_button_event(button_event_t event)
 {
     uint8 old_demo = settings.demo_enabled;
@@ -459,8 +467,10 @@ static void handle_button_event(button_event_t event)
     {
         switch (event)
         {
-            case BUTTON_EVENT_MINUS: menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_MINUS); break;
-            case BUTTON_EVENT_PLUS: menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_PLUS); break;
+            case BUTTON_EVENT_MINUS: handle_menu_adjust(MENU_EVENT_MINUS, 0U); break;
+            case BUTTON_EVENT_MINUS_REPEAT: handle_menu_adjust(MENU_EVENT_MINUS, 1U); break;
+            case BUTTON_EVENT_PLUS: handle_menu_adjust(MENU_EVENT_PLUS, 0U); break;
+            case BUTTON_EVENT_PLUS_REPEAT: handle_menu_adjust(MENU_EVENT_PLUS, 1U); break;
             case BUTTON_EVENT_OK_SHORT:
                 menu_handle_event(&menu_state, &clock_state, &settings, MENU_EVENT_OK);
                 if (old_editing && old_item == MENU_ITEM_LED_TEST) settings.led_test_mode = LED_TEST_OFF;
@@ -474,7 +484,9 @@ static void handle_button_event(button_event_t event)
     }
 
     if (menu_state.editing && menu_state.item == MENU_ITEM_LED_TEST &&
-        (old_item != MENU_ITEM_LED_TEST || !old_editing || event == BUTTON_EVENT_PLUS || event == BUTTON_EVENT_MINUS))
+        (old_item != MENU_ITEM_LED_TEST || !old_editing ||
+         event == BUTTON_EVENT_PLUS || event == BUTTON_EVENT_MINUS ||
+         event == BUTTON_EVENT_PLUS_REPEAT || event == BUTTON_EVENT_MINUS_REPEAT))
         led_test_step = 0U;
 
     if (!old_demo && settings.demo_enabled) demo_minute = display_demo_start_minute(&clock_state);
