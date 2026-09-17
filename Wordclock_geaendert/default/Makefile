@@ -10,7 +10,7 @@ OBJCOPY = avr-objcopy
 OBJDUMP = avr-objdump
 SIZE = avr-size
 
-COMMON = -mmcu=$(MCU) -mcall-prologues
+COMMON = -mmcu=$(MCU)
 CFLAGS = $(COMMON) -Wall -Wextra -Werror=implicit-function-declaration -Os -fsigned-char
 CFLAGS += -flto -ffunction-sections -fdata-sections -MMD -MP
 LDFLAGS = $(COMMON) -flto -Wl,--gc-sections -Wl,--relax
