@@ -19,16 +19,13 @@ HEX_FLASH_FLAGS = -R .eeprom
 HEX_EEPROM_FLAGS = -j .eeprom --set-section-flags=.eeprom=alloc,load
 HEX_EEPROM_FLAGS += --change-section-lma .eeprom=0 --no-change-warnings
 
-OBJECTS = main.o uart.o wordclock_logic.o clock_core.o menu.o config_eeprom.o display_control.o
+OBJECTS = main.o wordclock_logic.o clock_core.o menu.o config_eeprom.o display_control.o button_input.o
 
 .PHONY: all clean size
 
 all: $(TARGET) main.hex main.eep size
 
 main.o: ../main.c
-	$(CC) $(CFLAGS) -c $< -o $@
-
-uart.o: ../uart.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 wordclock_logic.o: ../wordclock_logic.c ../wordclock_logic.h
@@ -45,6 +42,9 @@ config_eeprom.o: ../config_eeprom.c ../config_eeprom.h ../clock_core.h ../wordcl
 
 display_control.o: ../display_control.c ../display_control.h ../clock_core.h ../wordclock_settings.h
 	$(CC) $(CFLAGS) -c ../display_control.c -o $@
+
+button_input.o: ../button_input.c ../button_input.h
+	$(CC) $(CFLAGS) -c ../button_input.c -o $@
 
 $(TARGET): $(OBJECTS)
 	$(CC) $(LDFLAGS) $(OBJECTS) -o $@
