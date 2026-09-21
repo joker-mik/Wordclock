@@ -203,7 +203,7 @@ MENÜ
 │   ├── 00  keine Restminuten-LEDs; Rundung bei 2:30
 │   └── 01  vier Restminuten-LEDs
 │
-└── DSP  Display-/LED-Test
+└── LED  Display-/LED-Test
     ├── OFF
     ├── ALL
     ├── ROWS
@@ -212,7 +212,7 @@ MENÜ
     └── UHR
 ```
 
-Das Label `ES` wird absichtlich linksbündig dargestellt. Die 3×5-Menüschrift verwendet für `I` wieder Querbalken oben und unten. Für `DSP` ist zusätzlich ein `P`-Glyph hinterlegt. Der Schwaben-Modus wird als `SCH` angezeigt.
+Das Label `ES` wird absichtlich linksbündig dargestellt. Die 3×5-Menüschrift verwendet für `I` wieder Querbalken oben und unten. Der frühere `P`-Glyph war nur für das alte Label `DSP` nötig und wurde entfernt. Der Schwaben-Modus wird als `SCH` angezeigt.
 
 ---
 
@@ -484,7 +484,7 @@ Die echte interne Uhrzeit wird dabei nicht verändert. Beim Abschalten des Demo-
 
 ## 14. Display-/LED-Test
 
-Der Menüpunkt `DSP` besitzt folgende Testmodi:
+Der Menüpunkt `LED` besitzt folgende Testmodi:
 
 - alle Matrix-LEDs
 - zeilenweise
@@ -517,7 +517,7 @@ Gespeichert werden:
 Nicht persistent sind:
 
 - `DEMO`
-- `DSP`-Testmodus
+- `LED`-Testmodus
 
 Der Regionalmodus, der `UHR`-Modus und der `MIN`-Modus teilen sich aus Platzgründen weiterhin ein einziges EEPROM-Byte. Für `MIN` wird ein bisher unbenutztes Bit verwendet; der EEPROM-Datensatz wächst dadurch nicht. Die gespeicherte Bitbelegung bleibt unverändert: `00` bedeutet nun bewusst „keine Minuten-LEDs, Rundung bei 2:30“, `01` bedeutet „Restminuten-LEDs“.
 
@@ -539,7 +539,7 @@ Zum Schreiben wird `eeprom_update_block()` verwendet. Aus Flash-Platzgründen er
 | Nacht AUS | `23:00` |
 | Nacht AN | `06:00` |
 | `DEMO` | `OFF`, nicht persistent |
-| `DSP`-Test | `OFF`, nicht persistent |
+| `LED`-Test | `OFF`, nicht persistent |
 
 ---
 
@@ -633,7 +633,7 @@ Fünf Host-Testgruppen laufen auf jedem CI-Build:
 4. Displaysteuerung
 5. Tasterauswertung
 
-Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi einschließlich Rhein-Ruhr-`:20`/`:40`, Menü-Wraparound einschließlich `MIN`/`DSP`, Nachtmodus sowie Tasterentprellung und Auto-Repeat.
+Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi einschließlich Rhein-Ruhr-`:20`/`:40`, Menü-Wraparound einschließlich `MIN`/`LED`, Nachtmodus sowie Tasterentprellung und Auto-Repeat.
 
 Die Tastertests prüfen dabei insbesondere, dass ein kurzer Druck genau einen Schritt auslöst, Auto-Repeat erst nach der Halteverzögerung startet und anschließend ungefähr vier Ereignisse pro Sekunde erzeugt. Normale und gehaltene `PLUS`-/`MINUS`-Ereignisse werden getrennt behandelt, damit `CAL` beim Halten in 10-ppm-Schritten beschleunigt werden kann.
 
