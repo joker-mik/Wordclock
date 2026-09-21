@@ -194,7 +194,7 @@ static void test_single_value_items(void)
     assert(strncmp(menu_item_label(MENU_ITEM_LED), "MIN", 3U) == 0);
     assert(LED_MODE_ROUND == 0U);
     assert(LED_MODE_MINUTES == 1U);
-    assert(strncmp(menu_item_label(MENU_ITEM_LED_TEST), "DSP", 3U) == 0);
+    assert(strncmp(menu_item_label(MENU_ITEM_LED_TEST), "LED", 3U) == 0);
 
     menu.editing = 0U;
     enter_item(&menu, &c, &s, MENU_ITEM_LED);
