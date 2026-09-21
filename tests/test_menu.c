@@ -191,6 +191,8 @@ static void test_single_value_items(void)
     assert(s.word_mode == WORD_MODE_RANDOM);
     assert(strncmp(menu_region_label(WORD_MODE_OST), "OST", 3U) == 0);
     assert(strncmp(menu_region_label(WORD_MODE_SCHWAB), "SCH", 3U) == 0);
+    assert(strncmp(menu_item_label(MENU_ITEM_LED), "LED", 3U) == 0);
+    assert(strncmp(menu_item_label(MENU_ITEM_LED_TEST), "DSP", 3U) == 0);
 
     menu.editing = 0U;
     enter_item(&menu, &c, &s, MENU_ITEM_LED);
