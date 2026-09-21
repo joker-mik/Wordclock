@@ -1,0 +1,44 @@
+name: Release 2.2.1
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/release-2.2.1.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc binutils-avr make
+
+      - name: Build firmware
+        run: |
+          make clean
+          make
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.2.1 main.hex main.eep \
+            --target "${GITHUB_SHA}" \
+            --title "Wordclock 2.2.1" \
+            --notes "Wordclock 2.2.1
+
+          - Menüpunkt für Minutenmodus heißt jetzt MIN.
+          - MIN=00: keine Minuten-LEDs, Rundung auf 5 Minuten mit Umschaltung bei 2:30.
+          - MIN=01: vier Restminuten-LEDs.
+          - Display-/LED-Test heißt im Menü jetzt LED.
+          - Nicht mehr benötigter P-Glyph entfernt.
+          - README und Tests aktualisiert."
