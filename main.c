@@ -167,7 +167,6 @@ static uint16 small_glyph(char c)
         case 'M': return 0x7CDFU;
         case 'N': return 0x7DDFU;
         case 'O': return 0x7E3FU;
-        case 'P': return 0x1CBFU;
         case 'R': return 0x68BFU;
         case 'S': return 0x76B7U;
         case 'T': return 0x07E1U;
