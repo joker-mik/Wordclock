@@ -15,7 +15,7 @@
 #define CONFIG_DEFAULT_NIGHT_OFF_MINUTE 0U
 #define CONFIG_DEFAULT_NIGHT_ON_HOUR 6U
 #define CONFIG_DEFAULT_NIGHT_ON_MINUTE 0U
-#define CONFIG_DEFAULT_LED_MODE LED_MODE_MINUTES
+#define CONFIG_DEFAULT_LED_MODE LED_MODE_ROUND
 
 uint8_t config_eeprom_load(clock_state_t *clock, wordclock_settings_t *settings);
 uint8_t config_eeprom_save(const clock_state_t *clock, const wordclock_settings_t *settings);

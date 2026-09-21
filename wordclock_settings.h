@@ -21,8 +21,8 @@ typedef enum
     WORD_MODE_COUNT
 } word_mode_t;
 
-#define LED_MODE_MINUTES 0U
-#define LED_MODE_ROUND   1U
+#define LED_MODE_ROUND   0U
+#define LED_MODE_MINUTES 1U
 
 typedef enum
 {
