@@ -110,6 +110,10 @@ static void adjust_current(menu_state_t *menu, clock_state_t *clock,
             settings->demo_enabled = (uint8_t)!settings->demo_enabled;
             break;
 
+        case MENU_ITEM_LED:
+            settings->led_mode = (uint8_t)!settings->led_mode;
+            break;
+
         case MENU_ITEM_LED_TEST:
             if (direction > 0)
                 settings->led_test_mode = (uint8_t)((settings->led_test_mode + 1U) % (uint8_t)LED_TEST_COUNT);
@@ -199,7 +203,7 @@ uint8_t menu_take_save_request(menu_state_t *menu)
 
 const char *menu_item_label(menu_item_t item)
 {
-    static const char labels[] = "ZEIDATDSTCALES UHRREGNGTDEMLED";
+    static const char labels[] = "ZEIDATDSTCALES UHRREGNGTDEMLEDDSP";
     return labels + ((uint8_t)item * 3U);
 }
 
@@ -235,6 +239,7 @@ int16_t menu_item_value(const menu_state_t *menu, const clock_state_t *clock,
             if (menu->field == 6U) return (int16_t)settings->night_on_minute;
             return 0;
         case MENU_ITEM_DEMO: return (int16_t)settings->demo_enabled;
+        case MENU_ITEM_LED: return (int16_t)settings->led_mode;
         case MENU_ITEM_LED_TEST: return (int16_t)settings->led_test_mode;
         default: return 0;
     }

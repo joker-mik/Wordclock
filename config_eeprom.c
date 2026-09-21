@@ -8,6 +8,7 @@
 #define CONFIG_CAL_MAX_PPM 999
 #define CONFIG_UHR_MASK 0x03U
 #define CONFIG_WORD_SHIFT 2U
+#define CONFIG_LED_SHIFT 5U
 
 typedef struct
 {
@@ -44,7 +45,8 @@ static uint8_t config_record_valid(const config_record_t *record)
         return 0U;
     if (record->dst_enabled > 1U || record->es_ist_enabled > 1U ||
         (record->uhr_mode & CONFIG_UHR_MASK) == CONFIG_UHR_MASK ||
-        record->uhr_mode >= ((uint8_t)WORD_MODE_COUNT << CONFIG_WORD_SHIFT) ||
+        ((record->uhr_mode >> CONFIG_WORD_SHIFT) & 0x07U) >= (uint8_t)WORD_MODE_COUNT ||
+        (record->uhr_mode & 0xC0U) != 0U ||
         record->night_enabled > 1U)
         return 0U;
     if (record->correction_ppm < CONFIG_CAL_MIN_PPM ||
@@ -65,7 +67,9 @@ static void config_record_from_state(config_record_t *record,
     record->dst_enabled = clock->dst_enabled ? 1U : 0U;
     record->correction_ppm = clock->correction_ppm;
     record->es_ist_enabled = settings->es_ist_enabled ? 1U : 0U;
-    record->uhr_mode = (uint8_t)(settings->uhr_mode | (settings->word_mode << CONFIG_WORD_SHIFT));
+    record->uhr_mode = (uint8_t)(settings->uhr_mode |
+                                 (settings->word_mode << CONFIG_WORD_SHIFT) |
+                                 (settings->led_mode << CONFIG_LED_SHIFT));
     record->night_enabled = settings->night_enabled ? 1U : 0U;
     record->night_off_hour = settings->night_off_hour;
     record->night_off_minute = settings->night_off_minute;
@@ -90,6 +94,7 @@ static void config_apply_defaults(clock_state_t *clock, wordclock_settings_t *se
     settings->night_on_hour = CONFIG_DEFAULT_NIGHT_ON_HOUR;
     settings->night_on_minute = CONFIG_DEFAULT_NIGHT_ON_MINUTE;
     settings->demo_enabled = 0U;
+    settings->led_mode = CONFIG_DEFAULT_LED_MODE;
     settings->led_test_mode = LED_TEST_OFF;
 }
 
@@ -122,7 +127,8 @@ uint8_t config_eeprom_load(clock_state_t *clock, wordclock_settings_t *settings)
 
     settings->es_ist_enabled = record.es_ist_enabled;
     settings->uhr_mode = (uint8_t)(record.uhr_mode & CONFIG_UHR_MASK);
-    settings->word_mode = (uint8_t)(record.uhr_mode >> CONFIG_WORD_SHIFT);
+    settings->word_mode = (uint8_t)((record.uhr_mode >> CONFIG_WORD_SHIFT) & 0x07U);
+    settings->led_mode = (uint8_t)((record.uhr_mode >> CONFIG_LED_SHIFT) & 0x01U);
     settings->night_enabled = record.night_enabled;
     settings->night_off_hour = record.night_off_hour;
     settings->night_off_minute = record.night_off_minute;

@@ -16,6 +16,7 @@ typedef enum
     MENU_ITEM_REGION,
     MENU_ITEM_NIGHT,
     MENU_ITEM_DEMO,
+    MENU_ITEM_LED,
     MENU_ITEM_LED_TEST,
     MENU_ITEM_COUNT
 } menu_item_t;

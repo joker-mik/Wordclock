@@ -21,6 +21,9 @@ typedef enum
     WORD_MODE_COUNT
 } word_mode_t;
 
+#define LED_MODE_MINUTES 0U
+#define LED_MODE_ROUND   1U
+
 typedef enum
 {
     LED_TEST_OFF = 0,
@@ -43,6 +46,7 @@ typedef struct
     uint8_t night_on_hour;
     uint8_t night_on_minute;
     uint8_t demo_enabled;
+    uint8_t led_mode;
     uint8_t led_test_mode;
 } wordclock_settings_t;
 
