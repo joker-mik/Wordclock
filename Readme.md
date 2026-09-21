@@ -17,7 +17,7 @@ Implementiert und auf `main` integriert sind unter anderem:
 - langer `OK`-Druck öffnet das Einstellmenü
 - Auto-Repeat für `PLUS` und `MINUS`: nach ungefähr 0,5 s Halten etwa 4 Schritte pro Sekunde
 - bei `CAL`: Einzelklick `±1 ppm`, gehaltene Taste `±10 ppm` je Auto-Repeat-Schritt
-- zwei Minutenanzeige-Modi über `LED = 00/01`: vier Restminuten-LEDs oder gerundete Wortzeit ohne Restminuten-LEDs
+- zwei Minutenanzeige-Modi über `MIN = 00/01`: gerundete Wortzeit ohne Restminuten-LEDs oder vier Restminuten-LEDs
 - regionale Wortzeitmodi `OST`, `WES`, `RUH`, `SCH`, `ZUF`
 - `ZWANZIG` für die Rhein-Ruhr-Sprechweise bei :20 und :40
 - `ES IST` ein-/ausschaltbar
@@ -65,7 +65,7 @@ Die vier zusätzlichen Minuten-LEDs sind in der Firmware wie folgt zugeordnet:
 | LED 3 | `PC5` | Restminute 3 |
 | LED 4 | `PB5` | Restminute 4 |
 
-Bei `LED = 00` werden die LEDs kumulativ angesteuert:
+Bei `MIN = 01` werden die LEDs kumulativ angesteuert:
 
 ```text
 0 Minuten → keine LED
@@ -75,7 +75,7 @@ Bei `LED = 00` werden die LEDs kumulativ angesteuert:
 4 Minuten → LED 1 + 2 + 3 + 4
 ```
 
-Bei `LED = 01` bleiben die vier Restminuten-LEDs aus. Stattdessen wird die Wortzeit auf den nächstliegenden Fünf-Minuten-Schritt gerundet; die Umschaltung zum nächsten Block erfolgt jeweils bei 2 Minuten 30 Sekunden.
+Bei `MIN = 00` bleiben die vier Restminuten-LEDs aus. Stattdessen wird die Wortzeit auf den nächstliegenden Fünf-Minuten-Schritt gerundet; die Umschaltung zum nächsten Block erfolgt jeweils bei 2 Minuten 30 Sekunden.
 
 `PB5` ist gleichzeitig der ISP-SCK-Pin. Die LED-Beschaltung darf die Programmierung per USBasp deshalb nicht zu stark belasten.
 
@@ -125,8 +125,8 @@ Die Matrix-ISR verändert die Minuten-LED-Pins `PD3`, `PC4`, `PC5`, `PB5` nicht.
 
 - `OK` kurz → Sekunden für 5 Sekunden anzeigen
 - `OK` lang → Menü öffnen
-- `LED = 00` → Minuten-LEDs zeigen parallel `minute % 5`
-- `LED = 01` → Minuten-LEDs bleiben aus; die Wortzeit wird bei `xx:x2:30` auf den nächsten Fünf-Minuten-Schritt umgeschaltet
+- `MIN = 00` → Minuten-LEDs bleiben aus; die Wortzeit wird bei `xx:x2:30` auf den nächsten Fünf-Minuten-Schritt umgeschaltet
+- `MIN = 01` → Minuten-LEDs zeigen parallel `minute % 5`
 
 ### Menü – Navigation
 
@@ -199,9 +199,9 @@ MENÜ
 ├── DEM  Demo-Modus
 │   └── 00 / 01
 │
-├── LED  Minutenanzeige
-│   ├── 00  vier Restminuten-LEDs
-│   └── 01  keine Restminuten-LEDs; Rundung bei 2:30
+├── MIN  Minutenanzeige
+│   ├── 00  keine Restminuten-LEDs; Rundung bei 2:30
+│   └── 01  vier Restminuten-LEDs
 │
 └── DSP  Display-/LED-Test
     ├── OFF
@@ -218,11 +218,25 @@ Das Label `ES` wird absichtlich linksbündig dargestellt. Die 3×5-Menüschrift 
 
 ## 5. Wortanzeige und Minutenlogik
 
-Der Menüpunkt `LED` legt fest, wie Minuten zwischen den Fünf-Minuten-Wörtern dargestellt werden.
+Der Menüpunkt `MIN` legt fest, wie Minuten zwischen den Fünf-Minuten-Wörtern dargestellt werden.
 
-### `LED = 00` – Restminuten-LEDs
+### `MIN = 00` – ohne Restminuten-LEDs
 
-Die Wortanzeige verwendet wie bisher den bereits begonnenen Fünf-Minuten-Block. Die vier zusätzlichen LEDs zeigen die Restminuten:
+Bei `00` sind keine Minuten-LEDs vorgesehen. Die vier Ausgänge bleiben daher aus. Die Wortzeit wird auf den nächstliegenden Fünf-Minuten-Schritt gerundet. Die Umschaltung zum nächsten Block erfolgt exakt bei **2 Minuten 30 Sekunden** innerhalb des jeweiligen Fünf-Minuten-Blocks.
+
+Beispiel im Modus `OST`:
+
+| Reale Uhrzeit | Wortanzeige |
+|---|---|
+| 02:12:29 | ZEHN NACH ZWEI |
+| 02:12:30 | VIERTEL DREI |
+| 02:12:31 | VIERTEL DREI |
+
+Das gilt entsprechend an allen Fünf-Minuten-Grenzen. Beim Aufrunden über `:59` wird auch die Stunde weitergeschaltet.
+
+### `MIN = 01` – Restminuten-LEDs
+
+Bei `01` verwendet die Wortanzeige den bereits begonnenen Fünf-Minuten-Block. Die vier zusätzlichen LEDs zeigen die Restminuten kumulativ:
 
 ```text
 block        = minute / 5
@@ -242,21 +256,7 @@ Beispiele:
 | 01:20 | `RUH` | ZWANZIG NACH EINS | 0 |
 | 01:40 | `RUH` | ZWANZIG VOR ZWEI | 0 |
 
-### `LED = 01` – ohne Restminuten-LEDs
-
-Die vier Restminuten-LEDs bleiben aus. Die angezeigte Wortzeit wird stattdessen auf den nächstliegenden Fünf-Minuten-Schritt gerundet. Die Grenze liegt exakt bei 2 Minuten 30 Sekunden innerhalb jedes Fünf-Minuten-Blocks.
-
-Beispiel im Modus `OST`:
-
-| Reale Uhrzeit | Wortanzeige |
-|---|---|
-| 02:12:29 | ZEHN NACH ZWEI |
-| 02:12:30 | VIERTEL DREI |
-| 02:12:31 | VIERTEL DREI |
-
-Das gilt entsprechend an allen Fünf-Minuten-Grenzen. Beim Aufrunden über `:59` wird auch die Stunde weitergeschaltet.
-
-Default ist `LED = 00`.
+Default ist `MIN = 00`.
 
 Die Frontplatte besitzt das Wort `ZWANZIG`: In der zweiten Zeile steht nach `ZEHN` direkt `ZWANZIG`. Das zugehörige Layout liegt unter `Layout/UHR.pdf`.
 
@@ -378,7 +378,7 @@ Es gibt drei Modi:
 
 ### `EXACT` (`02`)
 
-`UHR` wird nur beim angezeigten exakten Stundenblock eingeblendet. Bei `LED = 00` bleibt `UHR` daher wie bisher bei `:00` bis `:04` sichtbar; bei `LED = 01` richtet sich die Sichtbarkeit nach der auf fünf Minuten gerundeten Wortzeit.
+`UHR` wird nur beim angezeigten exakten Stundenblock eingeblendet. Bei `MIN = 01` bleibt `UHR` beim begonnenen Fünf-Minuten-Block sichtbar; bei `MIN = 00` richtet sich die Sichtbarkeit nach der auf fünf Minuten gerundeten Wortzeit.
 
 Default: `EXACT`.
 
@@ -509,7 +509,7 @@ Gespeichert werden:
 - `ES IST`
 - `UHR`-Modus
 - Regionalmodus
-- `LED`-Modus
+- `MIN`-Modus
 - `NIGHT`
 - Nacht-Aus-Zeit
 - Nacht-An-Zeit
@@ -519,7 +519,7 @@ Nicht persistent sind:
 - `DEMO`
 - `DSP`-Testmodus
 
-Der Regionalmodus, der `UHR`-Modus und der `LED`-Modus teilen sich aus Platzgründen weiterhin ein einziges EEPROM-Byte. Für `LED` wird ein bisher unbenutztes Bit verwendet; der EEPROM-Datensatz wächst dadurch nicht. Alte gültige V3-Konfigurationen werden mit `LED = 00` weiterverwendet.
+Der Regionalmodus, der `UHR`-Modus und der `MIN`-Modus teilen sich aus Platzgründen weiterhin ein einziges EEPROM-Byte. Für `MIN` wird ein bisher unbenutztes Bit verwendet; der EEPROM-Datensatz wächst dadurch nicht. Die gespeicherte Bitbelegung bleibt unverändert: `00` bedeutet nun bewusst „keine Minuten-LEDs, Rundung bei 2:30“, `01` bedeutet „Restminuten-LEDs“.
 
 Der Datensatz enthält Magic-Wert, Versionsnummer, Werteprüfung und Prüfsumme. Bei einem ungültigen Datensatz werden Defaults geladen und wieder gespeichert.
 
@@ -534,7 +534,7 @@ Zum Schreiben wird `eeprom_update_block()` verwendet. Aus Flash-Platzgründen er
 | `ES IST` | `ON` |
 | `UHR` | `EXACT` |
 | `REG` | `OST` |
-| `LED` | `00` – Restminuten-LEDs |
+| `MIN` | `00` – keine Restminuten-LEDs; Rundung bei 2:30 |
 | `NIGHT` | `OFF` |
 | Nacht AUS | `23:00` |
 | Nacht AN | `06:00` |
@@ -633,7 +633,7 @@ Fünf Host-Testgruppen laufen auf jedem CI-Build:
 4. Displaysteuerung
 5. Tasterauswertung
 
-Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi einschließlich Rhein-Ruhr-`:20`/`:40`, Menü-Wraparound einschließlich `LED`/`DSP`, Nachtmodus sowie Tasterentprellung und Auto-Repeat.
+Geprüft werden unter anderem Tagesgrenzen, Schaltjahre, DST-Wechsel, ppm-Korrektur, EIN/EINS, Regionalmodi einschließlich Rhein-Ruhr-`:20`/`:40`, Menü-Wraparound einschließlich `MIN`/`DSP`, Nachtmodus sowie Tasterentprellung und Auto-Repeat.
 
 Die Tastertests prüfen dabei insbesondere, dass ein kurzer Druck genau einen Schritt auslöst, Auto-Repeat erst nach der Halteverzögerung startet und anschließend ungefähr vier Ereignisse pro Sekunde erzeugt. Normale und gehaltene `PLUS`-/`MINUS`-Ereignisse werden getrennt behandelt, damit `CAL` beim Halten in 10-ppm-Schritten beschleunigt werden kann.
 
