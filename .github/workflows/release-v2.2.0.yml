@@ -1,0 +1,77 @@
+name: Publish v2.2.0
+
+on:
+  push:
+    branches:
+      - feature/led-rounding-mode
+    paths:
+      - .github/workflows/release-v2.2.0.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v7
+        with:
+          ref: 000bc125cc3b96bf142abea2dea04d0c90aa8e6e
+
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc binutils-avr make zip
+
+      - name: Build firmware
+        run: |
+          make clean
+          make
+          zip -j Firmware.zip main.hex main.eep
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'EOF'
+          Dieses Release erweitert die Wordclock um einen zweiten Minutenanzeige-Modus und behält dabei den knappen Speicher des ATmega8 im Blick.
+
+          ### Änderungen
+
+          * Neuer Menüpunkt `LED` mit zwei Betriebsarten:
+            * `00` → bisherige vier Restminuten-LEDs
+            * `01` → keine Restminuten-LEDs; die Wortzeit wird auf den nächsten 5-Minuten-Schritt gerundet
+          * Umschaltgrenze bei `LED = 01` exakt bei **2 Minuten 30 Sekunden** innerhalb des 5-Minuten-Blocks.
+            * Beispiel im Modus `OST`: `02:12:29` → **ZEHN NACH ZWEI**
+            * ab `02:12:30` → **VIERTEL DREI**
+          * Der bisherige Menüpunkt `LED` für den Matrix-Test heißt jetzt `DSP`.
+          * Der neue LED-Modus wird in einem bisher freien Bit des vorhandenen EEPROM-Konfigurationsbytes gespeichert.
+            * EEPROM-Größe bleibt bei **14 Byte**
+            * bestehende V3-Konfigurationen bleiben kompatibel und starten mit `LED = 00`
+          * README und Menütests entsprechend erweitert.
+
+          ### Build
+
+          Der Build auf `main` ist erfolgreich durchgelaufen:
+
+          * Program: **6396 / 8192 Byte** (78,1 %)
+          * RAM: **267 / 1024 Byte** (26,1 %)
+          * EEPROM: **14 / 512 Byte** (2,7 %)
+
+          Alle Host-Tests sowie der AVR-Build für den ATmega8 laufen erfolgreich durch.
+
+          ## What's Changed
+
+          * Add LED display mode with 2:30 rounding by @joker-mik in https://github.com/joker-mik/Wordclock/pull/6
+
+          **Full Changelog**: https://github.com/joker-mik/Wordclock/compare/v2.1.0...v2.2.0
+          EOF
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.2.0 Firmware.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --target 000bc125cc3b96bf142abea2dea04d0c90aa8e6e \
+            --title "Wordclock V2.2 – LED-Minutenmodus" \
+            --notes-file release-notes.md
