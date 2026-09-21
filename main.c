@@ -167,6 +167,7 @@ static uint16 small_glyph(char c)
         case 'M': return 0x7CDFU;
         case 'N': return 0x7DDFU;
         case 'O': return 0x7E3FU;
+        case 'P': return 0x1CBFU;
         case 'R': return 0x68BFU;
         case 'S': return 0x76B7U;
         case 'T': return 0x07E1U;
@@ -241,6 +242,21 @@ static void draw_phrase(const wordclock_view_t *view)
 static void draw_word_time(uint8 hour, uint8 minute)
 {
     wordclock_view_t view;
+    if (settings.led_mode == LED_MODE_ROUND)
+    {
+        uint8 rest = (uint8)(minute % 5U);
+        if (rest > 2U || (rest == 2U && clock_state.second >= 30U))
+        {
+            minute = (uint8)(minute + 5U - rest);
+            if (minute >= 60U)
+            {
+                minute = 0U;
+                hour = (uint8)((hour + 1U) % 24U);
+            }
+        }
+        else
+            minute = (uint8)(minute - rest);
+    }
     if (settings.es_ist_enabled)
     {
         WORD_ES_IST;
