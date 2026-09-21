@@ -24,6 +24,7 @@ static wordclock_settings_t make_settings(void)
     s.night_off_hour = 23U; s.night_off_minute = 0U;
     s.night_on_hour = 6U; s.night_on_minute = 0U;
     s.demo_enabled = 0U;
+    s.led_mode = LED_MODE_MINUTES;
     s.led_test_mode = LED_TEST_OFF;
     return s;
 }
@@ -190,6 +191,12 @@ static void test_single_value_items(void)
     assert(s.word_mode == WORD_MODE_RANDOM);
     assert(strncmp(menu_region_label(WORD_MODE_OST), "OST", 3U) == 0);
     assert(strncmp(menu_region_label(WORD_MODE_SCHWAB), "SCH", 3U) == 0);
+
+    menu.editing = 0U;
+    enter_item(&menu, &c, &s, MENU_ITEM_LED);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(s.led_mode == LED_MODE_ROUND);
+    assert(menu_item_value(&menu, &c, &s) == LED_MODE_ROUND);
 
     menu.editing = 0U;
     enter_item(&menu, &c, &s, MENU_ITEM_LED_TEST);
