@@ -422,6 +422,17 @@ Bei `DST = 01` gilt die europäische CET/CEST-Regel:
 
 Ein interner `dst_active`-Zustand verhindert eine doppelte Rückstellung innerhalb der wiederholten Stunde.
 
+Beim manuellen Einstellen von Uhrzeit oder Datum sowie beim Aktivieren von `DST` wird
+dieser Zustand aus Datum und Uhrzeit aktualisiert. Auch beim Tageswechsel wird
+der Zustand synchronisiert, damit eine zuvor fehlende Sommerzeit-Erkennung
+spätestens am folgenden Tag korrigiert ist.
+
+**Ausnahme:** Die Stunde `02:00–02:59` kommt am letzten Sonntag im Oktober zweimal
+vor. Ohne externe Zeitquelle kann die Uhr nicht erkennen, welche der beiden
+Stunden eingestellt wurde. Bei einer manuellen Einstellung in diesem Fenster
+bleibt deshalb der bisherige `dst_active`-Zustand erhalten; die Uhrzeit sollte
+in diesem Fall überprüft werden.
+
 ---
 
 ## 11. Gangkorrektur (`CAL`)

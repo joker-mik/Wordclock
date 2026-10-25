@@ -172,6 +172,7 @@ static void test_single_value_items(void)
     enter_item(&menu, &c, &s, MENU_ITEM_DST);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
     assert(c.dst_enabled == 1U);
+    assert(c.dst_active == 1U);
     menu_handle_event(&menu, &c, &s, MENU_EVENT_OK);
     assert(menu.editing == 0U);
 
@@ -208,6 +209,34 @@ static void test_single_value_items(void)
     assert(s.led_test_mode == LED_TEST_ALL);
 }
 
+static void test_dst_state_updates_from_menu(void)
+{
+    menu_state_t menu;
+    clock_state_t c = make_clock();
+    wordclock_settings_t s = make_settings();
+
+    c.dst_enabled = 1U;
+    c.dst_active = 0U; /* wrong for September */
+    menu_init(&menu);
+    enter_item(&menu, &c, &s, MENU_ITEM_DATE);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(c.day == 16U && c.dst_active == 1U);
+
+    /* Editing the hour past the October transition must select winter time. */
+    c.month = 10U; c.day = 25U; c.hour = 2U; c.dst_active = 1U;
+    menu_init(&menu);
+    enter_item(&menu, &c, &s, MENU_ITEM_TIME);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(c.hour == 3U && c.dst_active == 0U);
+
+    menu_init(&menu);
+    enter_item(&menu, &c, &s, MENU_ITEM_DST);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(c.dst_enabled == 0U && c.dst_active == 0U);
+    menu_handle_event(&menu, &c, &s, MENU_EVENT_PLUS);
+    assert(c.dst_enabled == 1U && c.dst_active == 0U);
+}
+
 static void test_forced_save_exit(void)
 {
     menu_state_t menu;
@@ -229,6 +258,7 @@ int main(void)
     test_date_group();
     test_night_group();
     test_single_value_items();
+    test_dst_state_updates_from_menu();
     test_forced_save_exit();
     puts("menu tests passed");
     return 0;

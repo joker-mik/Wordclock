@@ -23,6 +23,7 @@ uint8_t clock_day_of_week(uint16_t year, uint8_t month, uint8_t day); /* 0=Sun *
 uint8_t clock_last_sunday(uint16_t year, uint8_t month);
 
 void clock_normalize_date(clock_state_t *clock);
+void clock_sync_dst_state(clock_state_t *clock);
 void clock_advance_second(clock_state_t *clock);
 void clock_tick_1hz(clock_state_t *clock);
 void clock_update_dst(clock_state_t *clock);

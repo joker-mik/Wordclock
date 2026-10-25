@@ -56,6 +56,8 @@ static void test_dst_end_only_once(void)
     c.dst_enabled = 1;
     c.dst_active = 1;
 
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 1);
     clock_advance_second(&c);
     assert(c.hour == 2 && c.minute == 0 && c.second == 0);
     assert(c.dst_active == 0);
@@ -63,8 +65,75 @@ static void test_dst_end_only_once(void)
     c.hour = 2;
     c.minute = 59;
     c.second = 59;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 0);
     clock_advance_second(&c);
     assert(c.hour == 3);
+    assert(c.dst_active == 0);
+}
+
+static void test_dst_sync_after_manual_setting(void)
+{
+    clock_state_t c = make_clock(2026, 7, 15, 12, 0, 0);
+    c.dst_enabled = 1;
+
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 1);
+
+    c.month = 3; c.day = 29; c.hour = 1;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 0);
+
+    c.hour = 3;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 1);
+
+    c.month = 10; c.day = 24; c.hour = 23;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 1);
+
+    c.day = 25; c.hour = 1;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 1);
+
+    c.hour = 2;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 1);
+
+    c.hour = 3;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 0);
+
+    c.month = 11; c.day = 1; c.hour = 12;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 0);
+
+    c.month = 7; c.dst_enabled = 0;
+    clock_sync_dst_state(&c);
+    assert(c.dst_active == 0);
+}
+
+static void test_dst_sync_at_midnight(void)
+{
+    clock_state_t c = make_clock(2026, 7, 15, 23, 59, 59);
+    c.dst_enabled = 1;
+    c.dst_active = 0; /* stale state after setting a summer date */
+    clock_advance_second(&c);
+    assert(c.day == 16 && c.hour == 0);
+    assert(c.dst_active == 1);
+
+    c = make_clock(2026, 10, 24, 23, 59, 59);
+    c.dst_enabled = 1;
+    c.dst_active = 0;
+    clock_advance_second(&c);
+    assert(c.day == 25 && c.hour == 0);
+    assert(c.dst_active == 1);
+
+    c = make_clock(2026, 10, 25, 23, 59, 59);
+    c.dst_enabled = 1;
+    c.dst_active = 1;
+    clock_advance_second(&c);
+    assert(c.day == 26 && c.hour == 0);
     assert(c.dst_active == 0);
 }
 
@@ -94,6 +163,8 @@ int main(void)
     test_last_sunday();
     test_dst_start();
     test_dst_end_only_once();
+    test_dst_sync_after_manual_setting();
+    test_dst_sync_at_midnight();
     test_ppm_correction();
     puts("clock core tests passed");
     return 0;

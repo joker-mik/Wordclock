@@ -41,6 +41,7 @@ static void adjust_current(menu_state_t *menu, clock_state_t *clock,
                 clock->second = 0U;
                 clock->correction_accumulator = 0L;
             }
+            clock_sync_dst_state(clock);
             break;
 
         case MENU_ITEM_DATE:
@@ -62,11 +63,12 @@ static void adjust_current(menu_state_t *menu, clock_state_t *clock,
                     clock->year = (clock->year <= 2000U) ? 2099U : (uint16_t)(clock->year - 1U);
                 clock_normalize_date(clock);
             }
+            clock_sync_dst_state(clock);
             break;
 
         case MENU_ITEM_DST:
             clock->dst_enabled = (uint8_t)!clock->dst_enabled;
-            if (!clock->dst_enabled) clock->dst_active = 0U;
+            clock_sync_dst_state(clock);
             break;
 
         case MENU_ITEM_CAL:

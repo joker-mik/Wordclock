@@ -78,6 +78,41 @@ static void clock_advance_day(clock_state_t *clock)
     }
 }
 
+/* Derive the EU CET/CEST state after manual time/date changes or a day change.
+   The repeated 02:00 hour on the last Sunday in October is ambiguous, so
+   preserve the current state there to avoid a second fall-back. */
+void clock_sync_dst_state(clock_state_t *clock)
+{
+    uint8_t transition_day;
+
+    if (!clock->dst_enabled)
+    {
+        clock->dst_active = 0U;
+        return;
+    }
+
+    if (clock->month < 3U || clock->month > 10U)
+        clock->dst_active = 0U;
+    else if (clock->month > 3U && clock->month < 10U)
+        clock->dst_active = 1U;
+    else if (clock->month == 3U)
+    {
+        transition_day = clock_last_sunday(clock->year, 3U);
+        clock->dst_active = (uint8_t)(clock->day > transition_day ||
+            (clock->day == transition_day && clock->hour >= 3U));
+    }
+    else
+    {
+        transition_day = clock_last_sunday(clock->year, 10U);
+        if (clock->day < transition_day ||
+            (clock->day == transition_day && clock->hour < 2U))
+            clock->dst_active = 1U;
+        else if (clock->day > transition_day ||
+                 (clock->day == transition_day && clock->hour >= 3U))
+            clock->dst_active = 0U;
+    }
+}
+
 void clock_update_dst(clock_state_t *clock)
 {
     uint8_t transition_day;
@@ -122,6 +157,7 @@ void clock_advance_second(clock_state_t *clock)
     {
         clock->hour = 0U;
         clock_advance_day(clock);
+        clock_sync_dst_state(clock);
     }
 
     clock_update_dst(clock);
