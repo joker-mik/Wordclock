@@ -394,6 +394,54 @@ DELÜKS
 
 Danach erscheint die normale Wortzeit.
 
+### Starttext / beleuchtete LEDs anpassen (optional)
+
+Die Startanzeige ist **kein frei darstellbarer Schriftzug im Speicher**:
+Die Firmware beleuchtet gezielt die LEDs hinter den vorhandenen Buchstaben
+der 12 × 10-Frontplatte. Welche Buchstaben sichtbar sind, hängt vom
+physischen Layout ab. Für ein neues Wort müssen die ausgewählten Buchstaben
+auf der Frontplatte an den passenden Positionen stehen.
+
+Die aktuelle Auswahl wird in `main.c` durch dieses Makro festgelegt:
+
+```c
+#define WORD_DELUEKS set_word(3U, 6U, 0x010U)
+```
+
+Die drei Argumente von `set_word(start, len, mask)` bedeuten:
+
+- `start = 3U`: Start bei Spaltenindex 3 (vierte Spalte, Zählung ab 0).
+- `len = 6U`: sechs aufeinanderfolgende LEDs in dieser Zeile.
+- `mask = 0x010U`: fünfte Matrixzeile (Bit 4, Zählung ab 0).
+
+Die aktuelle Anzeige belegt damit die **Spalten 4 bis 9** der fünften
+Zeile. Beispiele für andere Längen **in derselben Zeile**:
+
+```c
+/* 5 LEDs: Spalten 4 bis 8 */
+#define WORD_DELUEKS set_word(3U, 5U, 0x010U)
+
+/* 8 LEDs: Spalten 3 bis 10 */
+#define WORD_DELUEKS set_word(2U, 8U, 0x010U)
+```
+
+Das sind **alternative Beispiele**, keine zusätzlichen Definitionen, die
+gleichzeitig eingefügt werden sollen. Der bestehende Makroname kann
+beibehalten werden; geändert wird die beleuchtete Position, nicht automatisch
+der gedruckte Text. Für die 12 Spalten muss `start + len <= 12` gelten.
+
+In `draw_time()` in `main.c` wird während des Starts `WORD_DELUEKS`
+aufgerufen. Die Anzeigedauer wird separat in `main()` gesetzt:
+
+```c
+startup_seconds = 3U; /* 3 Sekunden */
+```
+
+Nach einer gewünschten Anpassung von Position, Länge oder Anzeigedauer
+muss die Firmware neu gebaut und `main.hex` aufgespielt werden.
+**Aktueller Firmwarestand:** weiterhin sechs LEDs für `DELÜKS`
+und drei Sekunden Startanzeige; diese Anleitung verändert daran nichts.
+
 Ein kurzer Druck auf `OK` zeigt die aktuellen Sekunden für 5 Sekunden numerisch auf der Matrix. Danach kehrt die Anzeige automatisch zur Wortzeit zurück.
 
 Im Menüpunkt `ZEI` setzt `PLUS` oder `MINUS` im Sekundenfeld den Sekundenwert auf exakt `00` und setzt gleichzeitig den ppm-Korrekturakkumulator zurück.
