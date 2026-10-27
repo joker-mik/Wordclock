@@ -676,7 +676,70 @@ Für die normale Aktualisierung der Uhr wird nur das Flash-HEX benötigt:
 main.hex
 ```
 
-Die Uhr wird per USBasp programmiert. EEPROM, Fuses und Lockbits sollten bei einem normalen Firmwareupdate nicht verändert werden.
+Die Uhr wird per USBasp programmiert. Bei normalen Firmwareupdates werden nur
+`main.hex` in den Flash geschrieben und **keine Fuses oder Lockbits verändert**.
+Wichtig: AVRDUDE führt beim Schreiben des Flashs auf dem ATmega8 normalerweise
+automatisch einen Chip-Erase aus (auch wenn die Option `-e` nicht explizit
+gesetzt ist). Ohne aktivierte `EESAVE`-Fuse wird dabei auch der EEPROM gelöscht.
+Danach lädt die Firmware die Standardkonfiguration, etwa `CAL = +61 ppm`.
+
+### Fuse-Werte der vorhandenen Wordclock (ATmega8, USBasp)
+
+Die folgenden Ist-Werte wurden am **27.10.2026** mit AVRDUDESS 2.20 aus
+**diesem konkreten ATmega8** ausgelesen. Die Soll-Werte dienen dazu, die
+EEPROM-Einstellungen (`CAL`, `DST` usw.) bei späteren Firmware-Updates
+zu bewahren. Sie sind **keine allgemeinen Standard-Fuses** für beliebige
+ATmega8-Schaltungen.
+
+| Feld in AVRDUDESS | Ausgelesen | Gewünschter Wert | Erklärung |
+|---|---|---|---|
+| `L` (Low Fuse) | `0xE4` | **`0xE4`** | Takteinstellungen unverändert lassen |
+| `H` (High Fuse) | `0xC9` | **`0xC1`** | Nur `EESAVE` (Bit 3) aktivieren |
+| `E` (Extended Fuse) | leer | – | ATmega8 hat kein Extended-Fuse-Byte |
+| `LB` (Lockbits) | `0xFF` | **`0xFF`** | Unverändert lassen |
+
+Beim ATmega8 sind Fuse-Bits **aktiv-low**: `0` bedeutet „programmiert“.
+`EESAVE` liegt im High-Fuse-Byte auf **Bit 3** (Maske `0x08`).
+`0xC9 → 0xC1` ändert ausschließlich dieses Bit von `1` auf `0`.
+Damit bleibt der EEPROM auch bei einem Chip-Erase erhalten. **Ob die
+Änderung am Gerät bereits vorgenommen wurde, muss durch erneutes Auslesen
+geprüft werden**; die Tabelle dokumentiert zunächst den ausgelesenen Ist-
+und den vorgesehenen Soll-Zustand.
+
+**Einmalige Einrichtung mit AVRDUDESS:**
+
+1. `Programmer = usbasp`, `MCU = ATmega8` auswählen und mit dem oberen
+   **Read** im Bereich „Fuses & lock bits“ die Fuses auslesen.
+2. Die ausgelesenen Werte notieren. **Nur wenn** `L = 0xE4` und
+   `H = 0xC9` zum Gerät passen, die High-Fuse **`H` auf `0xC1`**
+   ändern. `L` und `LB` nicht verändern.
+3. Die geänderte Fuse über den oberen **Write**-Button schreiben. Danach
+   erneut **Read** ausführen und `H = 0xC1` kontrollieren. Die
+   Controller-Fuse-Einstellung vor dem nächsten Flash-Vorgang durch
+   Neustart wirksam werden lassen.
+4. Bei späteren Updates ausschließlich die Firmware `main.hex` ins
+   **Flash**-Feld laden und den zugehörigen **Go**-Button nutzen.
+   Die EEPROM-Schreibfunktion, `Set lock` und zusätzliche Fuse-
+   Schreibvorgänge für normale Updates nicht verwenden.
+
+**Sicherheitsregeln:** Falls andere Fuse-Werte ausgelesen werden, `0xC1`
+nicht blind schreiben. Falsche Clock-, Reset- oder SPI-Fuses können den
+ISP-Zugriff verhindern. Die Option `Disable flash erase (-D)` ist **kein**
+Ersatz für `EESAVE` und kann das Firmware-Update beschädigen. Eine
+EEPROM-Sicherung vor Änderungen ist empfehlenswert:
+
+```sh
+avrdude -c usbasp -p m8 -U eeprom:r:backup.eep:i
+```
+
+Eine einmalig bereits gelöschte `CAL`-Einstellung stellt `EESAVE` nicht
+wieder her; sie muss neu eingestellt werden. Auch mit aktivierter
+`EESAVE`-Fuse lässt sich der EEPROM durch explizites Beschreiben oder
+Löschen weiterhin verändern.
+
+Referenz: [Microchip, ATmega8A Fuse Bits](https://onlinedocs.microchip.com/oxy/GUID-80B1922D-872B-40C8-A8A5-0CBE009FD908-en-US-3/GUID-047B8FDD-0A0F-47B2-920E-2F1D219E8F23.html)
+und [AVRDUDE-Dokumentation](https://github.com/avrdudes/avrdude/blob/main/src/avrdude.1).
+Vor Änderungen am konkreten Controller bitte Werte und Quellen verifizieren.
 
 ---
 
