@@ -59,7 +59,7 @@ main.lss: $(TARGET)
 	$(OBJDUMP) -h -S $< > $@
 
 size: $(TARGET)
-	$(SIZE) -C --mcu=$(MCU) $(TARGET)
+	$(SIZE) -C --mcu=$(MCU) $(TARGET) 2>/dev/null || $(SIZE) --format=avr --mcu=$(MCU) $(TARGET)
 
 clean:
 	rm -f $(OBJECTS) $(OBJECTS:.o=.d) main.elf main.hex main.eep main.lss
