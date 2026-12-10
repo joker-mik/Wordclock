@@ -1,0 +1,90 @@
+name: Release 2.2.2
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/release-2.2.2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run wordclock logic tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_wordclock_logic.c \
+            wordclock_logic.c \
+            -o /tmp/test_wordclock_logic
+          /tmp/test_wordclock_logic
+
+      - name: Run clock core tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_clock_core.c \
+            clock_core.c \
+            -o /tmp/test_clock_core
+          /tmp/test_clock_core
+
+      - name: Run menu tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_menu.c \
+            menu.c \
+            clock_core.c \
+            -o /tmp/test_menu
+          /tmp/test_menu
+
+      - name: Run display control tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_display_control.c \
+            display_control.c \
+            -o /tmp/test_display_control
+          /tmp/test_display_control
+
+      - name: Run button input tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror \
+            tests/test_button_input.c \
+            button_input.c \
+            -o /tmp/test_button_input
+          /tmp/test_button_input
+
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc binutils-avr make
+
+      - name: Build firmware
+        run: |
+          make clean
+          make
+
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.2.2 main.hex main.eep \
+            --target "${GITHUB_SHA}" \
+            --title "Wordclock 2.2.2" \
+            --notes "Wordclock 2.2.2
+
+          - Sommer-/Winterzeitstatus nach manueller Zeit- und Datumseinstellung sowie beim Tageswechsel korrigiert.
+          - Wiederholte Stunde im Oktober korrekt behandelt; Regressionstests ergänzt.
+          - README um Hinweise zu EESAVE, USBasp und Start-LEDs erweitert.
+          - AVR-Build mit neueren binutils kompatibel gemacht.
+
+          Zum normalen Firmware-Update nur main.hex flashen.
+
+          Full Changelog: https://github.com/joker-mik/Wordclock/compare/v2.2.1...v2.2.2"
