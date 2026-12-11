@@ -1,8 +1,18 @@
-# Wordclock V2 – Bedienung, Hardware und Architektur
+# Wordclock V2 für die Conrad-PING-PONG-Platine
 
-Diese Datei beschreibt den aktuellen Stand der Wordclock-V2-Firmware auf `main`. Die aktive Firmware liegt direkt im Hauptverzeichnis des Repositories; historische Versionen und ältere Projektdateien befinden sich unter `Archiv/`.
+Hier findet ihr den Quellcode und Hinweise zum Umbau der Conrad-PING-PONG-Platine (Artikel-Nr. 902766–62) in eine Wortuhr. Wo beim Tischtennisspiel Ball und Schläger zu sehen waren, leuchten jetzt hinter einer Buchstabenfront Wörter wie „ES IST HALB ELF“.
 
-Die Firmware läuft auf einem ATmega8 mit 8 MHz, nutzt die vorhandene 12×10-LED-Matrix und einen externen 32,768-kHz-Uhrenquarz an Timer2. Die V2 trennt Zeit-/Kalenderlogik, Wortdarstellung, Menü, Tasterauswertung, Displaysteuerung und EEPROM-Konfiguration in eigene Module.
+## Vom Spielfeld zur Uhr
+
+Der ATmega8 steuert die 120 LEDs des Spielfelds als Matrix mit 12 Spalten und 10 Zeilen an. Die Firmware schaltet die LEDs in schneller Folge gruppenweise ein (Multiplexbetrieb). Für das Auge leuchten die ausgewählten Buchstaben gleichzeitig. So kann die Uhr die vorhandene Anzeige weiterverwenden. [Beschreibung des Ping-Pong-Bausatzes im Elektronik-Labor](https://www.elektronik-labor.de/Lernpakete/Pingpong17.html)
+
+Inspiriert hat mich die **LED Wordclock von Martin Steppuhn**, die beim ELO-Programmierwettbewerb 2010 den dritten Platz belegte. Bei meinem Umbau sitzen der Uhrenquarz und der ursprüngliche Taster an denselben Stellen wie bei seinem Aufbau. Der 32,768-kHz-Quarz an `PB6` und `PB7` liefert über Timer2 den Sekundentakt. Der ursprüngliche Taster sitzt zwischen `K1` und `K2`. Die V2-Firmware verwendet insgesamt drei Tasten zur Bedienung: `OK`, `MINUS` und `PLUS`. [Vorbild mit Fotos der Anschlüsse](https://www.elektronik-labor.de/Elo/PingpongWordclock.html) · [Beiträge zum ELO-Programmierwettbewerb](https://www.elektronik-labor.de/Elo/ELO.html)
+
+## Quellcode und Nutzungsrechte
+
+Der aktuelle Quellcode liegt im Hauptverzeichnis, frühere Fassungen liegen unter `Archiv/`. Für die eigenen Beiträge des Projektinhabers gilt wie bei [Open-BM2](https://github.com/joker-mik/Open-BM2#license) die GNU General Public License, Version 3 oder nach Wahl einer späteren Version (`GPL-3.0-or-later`). Der vollständige Lizenztext steht in [LICENSE](LICENSE).
+
+Die Firmware baut auf Code von EMSYSTECH auf. [main.c](main.c) weist für diesen Code auf eine Beschränkung auf nichtkommerzielle Nutzung hin. Die GPL-Freigabe der eigenen Beiträge umfasst diese übernommenen Bestandteile nicht.
 
 ## 1. Aktueller Stand
 
